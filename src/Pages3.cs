@@ -23,7 +23,7 @@ namespace HallowTasks
             gt.Children.Add(Ui.T(c.Game != null ? "Playing " + c.GameTitle : "No game running", 15, true));
             gt.Children.Add(Ui.Muted(c.Game != null ? (c.Boost.Active ? "Boosted - everything goes back when the game closes." : "Boost now: your game and anti-cheat are never touched.") : (c.Boost.Active ? "Boosted - everything goes back after your next game, or when you click Restore now." : "Boost before you start a game: it stays until that game closes."), 11.5));
             gi.Children.Add(gt); head.Children.Add(gi);
-            var hc = Ui.Card(head, 14); hc.BorderBrush = Ui.R(c.Game != null ? "Green" : "Line"); hc.Margin = new Thickness(0, 0, 0, 12); sp.Children.Add(hc);
+            var hc = Ui.Card(head, 16); hc.Margin = new Thickness(0, 0, 0, 12); sp.Children.Add(hc);
 
             var rows = c.BoostRows();
             var keys = new HashSet<string>(rows.Select(r => r.Group.Key)); boostSel.RemoveWhere(k => !keys.Contains(k));
@@ -36,8 +36,8 @@ namespace HallowTasks
             foreach (var r in rows)
             {
                 i++; var g = r.Group; var key = g.Key;
-                var row = BoostGrid(); row.MinHeight = 38;
-                var bg = new Border { Background = i % 2 == 0 ? Ui.R("RowChild") : Ui.R("Heat0"), BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
+                var row = BoostGrid(); row.MinHeight = 40;
+                var bg = Ui.ListRow(row);
                 var sel = new CheckBox { IsChecked = boostSel.Contains(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), IsEnabled = r.CanClose, ToolTip = r.CanClose ? "Pick it for Close selected" : r.Note };
                 sel.Click += (s, e) => { if (sel.IsChecked == true) boostSel.Add(key); else boostSel.Remove(key); };
                 row.Children.Add(sel);
@@ -83,14 +83,14 @@ namespace HallowTasks
                         acts.Children.Add(ro);
                     }
                 }
-                var skip = Ui.Btn("Skip", () => { c.BoostSkip(g); Say(g.Title + " won't be listed in Game boost (Settings can change that)."); gameAt = null; Refresh(); }, false, "Never list it here (Settings > Game boost).");
+                var skip = Ui.Ghost("Skip", () => { c.BoostSkip(g); Say(g.Title + " won't be listed in Game boost (Settings can change that)."); gameAt = null; Refresh(); }, "Never list it here (Settings > Game boost).");
                 skip.Padding = new Thickness(8, 3, 8, 3); skip.Margin = new Thickness(0); acts.Children.Add(skip);
                 Grid.SetColumn(acts, 6); row.Children.Add(acts);
                 table.Children.Add(bg);
             }
             if (rows.Count == 0) table.Children.Add(Ui.Muted("Nothing else is using much right now.", 12.5));
             sp.Children.Add(Ui.Card(table, 12));
-            var bar = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            var bar = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
             var cs = Ui.Danger("Close selected (" + boostSel.Count + ")", () =>
             {
                 var pick = rows.Where(r => boostSel.Contains(r.Group.Key) && r.CanClose).ToList(); if (pick.Count == 0) return;
@@ -103,7 +103,7 @@ namespace HallowTasks
             cs.IsEnabled = boostSel.Count > 0; cs.Margin = new Thickness(0, 0, 8, 0); bar.Children.Add(cs);
             var rn = Ui.Btn("Restore now", () => { var m = c.BoostRestore(); Say(m); gameAt = null; Refresh(); }, false, "Priorities and Efficiency back, and the apps you ticked start again - now instead of after the game.");
             rn.IsEnabled = c.Boost.Active; rn.Margin = new Thickness(0, 0, 8, 0); bar.Children.Add(rn);
-            var save = Ui.Btn("Save as Boost profile", () => { c.SaveBoostProfile(); Say("Saved your Boost profile: " + c.S.BoostProfile.Count + " app" + (c.S.BoostProfile.Count == 1 ? "" : "s") + "."); gameAt = null; Refresh(); }, false, "Remembers what you did this time (by exe name) so it can be done again - by itself only if you tick \"apply when a game starts\".");
+            var save = Ui.Ghost("Save as Boost profile", () => { c.SaveBoostProfile(); Say("Saved your Boost profile: " + c.S.BoostProfile.Count + " app" + (c.S.BoostProfile.Count == 1 ? "" : "s") + "."); gameAt = null; Refresh(); }, "Remembers what you did this time (by exe name) so it can be done again - by itself only if you tick \"apply when a game starts\".");
             save.IsEnabled = c.Boost.Done.Count > 0; bar.Children.Add(save);
             sp.Children.Add(bar);
 
@@ -133,7 +133,7 @@ namespace HallowTasks
                 });
                 box.Children.Add(Line(cl.Title + "   " + what + (cl.Reopen ? "  ·  reopens after the game" : ""), fb));
             }
-            var card = Ui.Card(box, 14); card.Margin = new Thickness(0, 12, 0, 0); sp.Children.Add(card);
+            var card = Ui.Card(box, 16); card.Margin = new Thickness(0, 12, 0, 0); sp.Children.Add(card);
 
             // the profile
             var pbox = new StackPanel();
@@ -144,7 +144,7 @@ namespace HallowTasks
                 pbox.Children.Add(Ui.Muted(string.Join("   ·   ", c.S.BoostProfile.Select(b => (b.Title ?? b.Exe) + ": " + BoostItem.Word(b.Action) + (b.Action == "close" && b.Reopen ? " (reopen after)" : ""))), 12, 6));
                 var auto = Ui.Switch("Apply it when a game starts (closing only asks nicely - Force close is always your click)", c.S.BoostAuto, on => { c.S.BoostAuto = on; c.S.Save(); });
                 pbox.Children.Add(auto);
-                var clr = Ui.Btn("Forget the profile", () => { c.S.BoostProfile.Clear(); c.S.BoostAuto = false; c.S.Save(); gameAt = null; Refresh(); }); clr.HorizontalAlignment = HorizontalAlignment.Left; clr.Margin = new Thickness(0, 6, 0, 0); pbox.Children.Add(clr);
+                var clr = Ui.Ghost("Forget the profile", () => { c.S.BoostProfile.Clear(); c.S.BoostAuto = false; c.S.Save(); gameAt = null; Refresh(); }); clr.HorizontalAlignment = HorizontalAlignment.Left; clr.Margin = new Thickness(0, 6, 0, 0); pbox.Children.Add(clr);
             }
             var pcard = Ui.Card(pbox, 14); pcard.Margin = new Thickness(0, 12, 0, 0); sp.Children.Add(pcard);
             var sv = Scroll(sp); boostScroll = sv; return sv;
@@ -160,7 +160,7 @@ namespace HallowTasks
         static Grid BoostGrid()
         {
             var g = new Grid();
-            foreach (var w in new[] { 30.0, -1, 64, 80, 64, 90, 470 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
+            foreach (var w in new[] { 30.0, -1, 56, 72, 56, 80, 440 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
             return g;
         }
 
@@ -173,7 +173,7 @@ namespace HallowTasks
             b.Children.Add(Ui.Muted("Game boost never lists these apps (exe names, comma between them):", 12, 6));
             var row = new DockPanel();
             var box = Ui.Field(string.Join(", ", c.S.BoostSkip));
-            var save = Ui.Btn("Save", () => { c.SetBoostSkip(box.Text); Say("Game boost skips " + c.S.BoostSkip.Count + " app" + (c.S.BoostSkip.Count == 1 ? "" : "s") + "."); }, true);
+            var save = Ui.Btn("Save", () => { c.SetBoostSkip(box.Text); Say("Game boost skips " + c.S.BoostSkip.Count + " app" + (c.S.BoostSkip.Count == 1 ? "" : "s") + "."); });
             save.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(save, Dock.Right); row.Children.Add(save); row.Children.Add(box);
             b.Children.Add(row);
             b.Children.Add(Ui.Muted("Never listed at all: games, anti-cheat, Windows and Hallow apps. Launchers (Steam, Battle.net...) can be lowered but not closed - your game may need them.", 11.5, 0));

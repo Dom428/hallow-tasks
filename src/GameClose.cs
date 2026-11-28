@@ -322,7 +322,7 @@ namespace HallowTasks
         {
             var w = new Window(); Ui.Dress(w, "Hallow Tasks", 500);
             w.ResizeMode = ResizeMode.NoResize; w.ShowInTaskbar = false; w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            var sp = new StackPanel { Margin = new Thickness(22, 18, 22, 18) }; w.Content = sp;
+            var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 20) }; w.Content = sp;
             DispatcherTimer timer = null; Action render = null;
             Action stop = () => { if (timer != null) timer.Stop(); };
             Action<Button> focus = b => { if (w.IsLoaded) b.Focus(); else w.Loaded += (s, e) => b.Focus(); };
@@ -339,7 +339,7 @@ namespace HallowTasks
                 Func<string, string, Border> box = (text, color) =>
                 {
                     var t = Ui.T(text, 12.5, false, Ui.R("Text")); t.TextWrapping = TextWrapping.Wrap;
-                    return new Border { Background = Ui.R(color + "Bg"), BorderBrush = Ui.R(color), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(2), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 4, 0, 8), Child = t };
+                    return new Border { Background = Ui.R(color + "Bg"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 4, 0, 8), Child = t };
                 };
                 int count = run.Targets().Count; string them = count <= 1 ? run.Game.Name : run.Game.Name + " and its own helpers (" + count + " processes)";
                 if (run.Instant && st == GameCloseRun.State.Ready)
@@ -354,7 +354,7 @@ namespace HallowTasks
                         never = new CheckBox { Content = Ui.Muted("Don't ask again (Settings > Games can turn it back on)", 11.5), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
                         sp.Children.Add(never);
                     }
-                    var row = buttons(); var cancel = Ui.Btn("Cancel", () => w.Close()); row.Children.Add(cancel);
+                    var row = buttons(); var cancel = Ui.Ghost("Cancel", () => w.Close()); row.Children.Add(cancel);
                     var go = Ui.Danger("Close now", () =>
                     {
                         if (never != null && never.IsChecked == true) run.NeverAsk();
@@ -373,7 +373,7 @@ namespace HallowTasks
                     sp.Children.Add(step("1", "Ask nicely: Windows asks " + run.Title + " to close its windows (what Task Manager's End task does for apps), then Hallow Tasks waits up to " + run.WaitSeconds + " s."));
                     sp.Children.Add(step("2", "If it's still running, Force close - only if you click it: ends " + them + " right away. Anything unsaved is lost."));
                     sp.Children.Add(Ui.Muted("Never touched: anti-cheat (ACE / SGuard, Easy Anti-Cheat, BattlEye, Vanguard...), Steam, Battle.net and other launchers.", 11.5, 0));
-                    var row = buttons(); var cancel = Ui.Btn("Cancel", () => w.Close()); row.Children.Add(cancel);
+                    var row = buttons(); var cancel = Ui.Ghost("Cancel", () => w.Close()); row.Children.Add(cancel);
                     var go = Ui.Btn("Close game", () => { run.Ask(DateTime.Now); if (timer != null) timer.Start(); render(); }, true); go.Margin = new Thickness(0); go.MinWidth = 100; row.Children.Add(go);
                     focus(cancel);   // Cancel has the focus: Enter never closes the game by accident
                 }
@@ -383,15 +383,15 @@ namespace HallowTasks
                     sp.Children.Add(Ui.Muted(run.App ? "Windows asked its windows to close - the way Task Manager's End task does. An app that isn't responding often can't answer, so Force close comes next." : "Windows asked its windows to close - the way Task Manager's End task does for apps. Games often need a few seconds to save and shut down.", 12.5, 10));
                     var left = run.SecondsLeft(DateTime.Now);
                     sp.Children.Add(Ui.T("Waiting " + left + " s", 22, true, Ui.R("AccentBrush")));
-                    var row = buttons(); var cancel = Ui.Btn("Cancel", () => w.Close()); cancel.Margin = new Thickness(0); row.Children.Add(cancel);
+                    var row = buttons(); var cancel = Ui.Ghost("Cancel", () => w.Close()); cancel.Margin = new Thickness(0); row.Children.Add(cancel);
                 }
                 else if (st == GameCloseRun.State.StillRunning)
                 {
                     sp.Children.Add(Ui.T(run.Title + " is still running", 15, true, null, 6));
                     sp.Children.Add(Ui.Muted("It didn't close within " + run.WaitSeconds + " s of being asked.", 12.5, 6));
                     sp.Children.Add(box("Force close ends " + them + " right away. Anything unsaved is lost. " + (run.App ? "Nothing else is touched." : "Anti-cheat and launchers aren't touched."), "Amber"));
-                    var row = buttons(); var cancel = Ui.Btn("Cancel", () => w.Close()); row.Children.Add(cancel);
-                    row.Children.Add(Ui.Btn("Ask again", () => { run.Ask(DateTime.Now); render(); }));
+                    var row = buttons(); var cancel = Ui.Ghost("Cancel", () => w.Close()); row.Children.Add(cancel);
+                    row.Children.Add(Ui.Ghost("Ask again", () => { run.Ask(DateTime.Now); render(); }));
                     var force = Ui.Danger("Force close", () => { run.Force(); stop(); if (run.Now == GameCloseRun.State.Denied && timer != null) timer.Start(); render(); }); force.Margin = new Thickness(0); force.MinWidth = 100; row.Children.Add(force);
                     focus(cancel);
                 }

@@ -73,27 +73,29 @@ namespace HallowTasks
             foreach (var c in Cols) s += "<ColumnDefinition Width=\"" + c[2] + "\"/>";
             return s + "</Grid.ColumnDefinitions>";
         }
+        // a number cell; with a usage tint (Task Manager's heat) as a soft rounded patch, not a block
         static string Cell(int col, string text, string bg, string extra = "", string fg = null)
         {
-            return "<Border Grid.Column=\"" + col + "\"" + (bg != null ? " Background=\"{Binding " + bg + "}\"" : "") + extra + "><TextBlock Text=\"{Binding " + text + "}\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\" Margin=\"0,0,8,0\" FontFamily=\"{DynamicResource MonoFont}\" FontSize=\"11.5\"" +
+            return "<Border Grid.Column=\"" + col + "\" CornerRadius=\"5\" Margin=\"2,3,2,3\"" + (bg != null ? " Background=\"{Binding " + bg + "}\"" : "") + extra + "><TextBlock Text=\"{Binding " + text + "}\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\" Margin=\"0,0,6,0\" FontFamily=\"{DynamicResource MonoFont}\" FontSize=\"12\"" +
                 (fg != null ? " Foreground=\"{Binding " + fg + "}\"" : "") + "/></Border>";
         }
         public static DataTemplate RowTemplate()
         {
-            var x = "<DataTemplate " + Ns + "><Border Background=\"{Binding RowBg}\" Height=\"26\" BorderThickness=\"0,0,0,1\" BorderBrush=\"{DynamicResource LineDim}\" SnapsToDevicePixels=\"True\"><Grid>" + ColDefs() +
+            // 1.6: no lines between rows - a soft background under the mouse, rounded selected rows
+            var x = "<DataTemplate " + Ns + "><Grid x:Name=\"root\" Height=\"30\" Background=\"Transparent\" SnapsToDevicePixels=\"True\"><Border x:Name=\"hov\" CornerRadius=\"6\" Background=\"{DynamicResource RowHover}\" Opacity=\"0\"/><Border Background=\"{Binding RowBg}\" CornerRadius=\"6\"><Grid>" + ColDefs() +
                 "<DockPanel Margin=\"{Binding Indent}\" LastChildFill=\"True\">" +
                 "<TextBlock x:Name=\"chev\" Tag=\"chev\" DockPanel.Dock=\"Left\" Text=\"{Binding Chevron}\" Width=\"16\" Foreground=\"{DynamicResource Muted}\" VerticalAlignment=\"Center\" TextAlignment=\"Center\" FontSize=\"10\" Background=\"Transparent\" Cursor=\"Hand\"/>" +
                 "<Grid DockPanel.Dock=\"Left\" Width=\"16\" Height=\"16\" Margin=\"2,0,8,0\"><Image Source=\"{Binding Icon}\" Visibility=\"{Binding IconVis}\" Width=\"16\" Height=\"16\"/>" +
-                "<Border Visibility=\"{Binding LetterVis}\" CornerRadius=\"3\" Background=\"{DynamicResource TileBg}\"><TextBlock Text=\"{Binding Letter}\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TileText}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border></Grid>" +
-                "<Border DockPanel.Dock=\"Right\" Visibility=\"{Binding TagVis}\" Background=\"{Binding TagBg}\" BorderBrush=\"{Binding TagFg}\" BorderThickness=\"1\" CornerRadius=\"2\" Padding=\"6,0,6,1\" Margin=\"6,0,8,0\" VerticalAlignment=\"Center\"><TextBlock Text=\"{Binding Tag}\" Foreground=\"{Binding TagFg}\" FontSize=\"10.5\" FontWeight=\"SemiBold\"/></Border>" +
-                "<TextBlock DockPanel.Dock=\"Right\" Text=\"{Binding Count}\" Foreground=\"{DynamicResource Muted}\" FontFamily=\"{DynamicResource MonoFont}\" FontSize=\"11\" VerticalAlignment=\"Center\" Margin=\"6,0,0,0\"/>" +
+                "<Border Visibility=\"{Binding LetterVis}\" CornerRadius=\"4\" Background=\"{DynamicResource TileBg}\"><TextBlock Text=\"{Binding Letter}\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TileText}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border></Grid>" +
+                "<Border DockPanel.Dock=\"Right\" Visibility=\"{Binding TagVis}\" Background=\"{Binding TagBg}\" CornerRadius=\"8\" Padding=\"7,1,7,2\" Margin=\"6,0,8,0\" VerticalAlignment=\"Center\"><TextBlock Text=\"{Binding Tag}\" Foreground=\"{Binding TagFg}\" FontSize=\"10.5\" FontWeight=\"SemiBold\"/></Border>" +
+                "<TextBlock DockPanel.Dock=\"Right\" Text=\"{Binding Count}\" Foreground=\"{DynamicResource Muted}\" FontSize=\"11.5\" VerticalAlignment=\"Center\" Margin=\"6,0,0,0\"/>" +
                 "<TextBlock Text=\"{Binding Name}\" FontWeight=\"{Binding NameWeight}\" VerticalAlignment=\"Center\" TextTrimming=\"CharacterEllipsis\"/>" +
                 "</DockPanel>" +
                 Cell(1, "Cpu", "CpuBg") + Cell(2, "Ram", "RamBg") + Cell(3, "Gpu", "GpuBg") + Cell(4, "GpuMem", null) + Cell(5, "Disk", "DiskBg", " ToolTip=\"{Binding DiskTip}\"") + Cell(6, "Net", null) +
                 Cell(7, "Power", null, "", "PowerFg") +
-                "<TextBlock Grid.Column=\"8\" Text=\"{Binding Publisher}\" Foreground=\"{Binding PublisherFg}\" VerticalAlignment=\"Center\" Margin=\"8,0,6,0\" TextTrimming=\"CharacterEllipsis\" FontSize=\"11.5\"/>" +
+                "<TextBlock Grid.Column=\"8\" Text=\"{Binding Publisher}\" Foreground=\"{Binding PublisherFg}\" VerticalAlignment=\"Center\" Margin=\"10,0,6,0\" TextTrimming=\"CharacterEllipsis\" FontSize=\"12\"/>" +
                 "<TextBlock Grid.Column=\"9\" Text=\"{Binding Path}\" Foreground=\"{DynamicResource Muted}\" VerticalAlignment=\"Center\" Margin=\"6,0,6,0\" TextTrimming=\"CharacterEllipsis\" FontSize=\"11\" ToolTip=\"{Binding Path}\"/>" +
-                "</Grid></Border></DataTemplate>";
+                "</Grid></Border></Grid><DataTemplate.Triggers><Trigger SourceName=\"root\" Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"hov\" Property=\"Opacity\" Value=\"1\"/></Trigger></DataTemplate.Triggers></DataTemplate>";
             return (DataTemplate)XamlReader.Parse(x);
         }
         public static ControlTemplate ListTemplate()

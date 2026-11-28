@@ -1,4 +1,4 @@
-﻿// Hallow Tasks - a live graph in the console style: a dark well, a faint grid, one or more lines (the first one filled), the last
+﻿// Hallow Tasks - a live graph: a soft rounded well, faint lines, one or more lines (the first one filled), the last
 // 60 seconds. Colours are theme brush keys. It only redraws when the window asks (once a second while sampling).
 using System;
 using System.Collections.Generic;
@@ -21,9 +21,10 @@ namespace HallowTasks
         {
             double w = ActualWidth, h = ActualHeight; if (w < 4 || h < 4) return;
             var bg = Ui.R("GraphBg"); var grid = new Pen(Ui.R("GraphGrid"), 1); grid.Freeze();
-            dc.DrawRectangle(bg, new Pen(Ui.R("Line"), 1), new Rect(0.5, 0.5, w - 1, h - 1));
-            for (int i = 1; i < 4; i++) { double y = Math.Round(h * i / 4) + 0.5; dc.DrawLine(grid, new Point(1, y), new Point(w - 1, y)); }
-            for (int i = 1; i < 6; i++) { double x = Math.Round(w * i / 6) + 0.5; dc.DrawLine(grid, new Point(x, 1), new Point(x, h - 1)); }
+            // 1.6: a calm rounded well, no frame; faint horizontal lines only
+            dc.DrawRoundedRectangle(bg, null, new Rect(0, 0, w, h), 6, 6);
+            for (int i = 1; i < 4; i++) { double y = Math.Round(h * i / 4) + 0.5; dc.DrawLine(grid, new Point(6, y), new Point(w - 6, y)); }
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), 6, 6));
             double max = Max;
             if (max <= 0) { max = MinScale; foreach (var l in Lines) if (l.Data != null) max = Math.Max(max, l.Data.Max()); max *= 1.1; }
             ShownMax = max;
@@ -52,6 +53,7 @@ namespace HallowTasks
                 var pen = new Pen(Ui.R(l.Stroke), 1.5) { LineJoin = PenLineJoin.Round }; pen.Freeze();
                 dc.DrawGeometry(null, pen, geo);
             }
+            dc.Pop();
         }
     }
 }

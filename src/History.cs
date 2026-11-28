@@ -311,9 +311,9 @@ namespace HallowTasks
         protected override void OnRender(DrawingContext dc)
         {
             double w = ActualWidth, h = ActualHeight - 16; if (w < 20 || h < 20) return;
-            dc.DrawRectangle(Ui.R("GraphBg"), new Pen(Ui.R("Line"), 1), new Rect(0.5, 0.5, w - 1, h - 1));
+            dc.DrawRoundedRectangle(Ui.R("GraphBg"), null, new Rect(0, 0, w, h), 6, 6);   // 1.6: a calm rounded well, no frame
             var grid = new Pen(Ui.R("GraphGrid"), 1); grid.Freeze();
-            for (int i = 1; i < 4; i++) { double y = Math.Round(h * i / 4) + 0.5; dc.DrawLine(grid, new Point(1, y), new Point(w - 1, y)); }
+            for (int i = 1; i < 4; i++) { double y = Math.Round(h * i / 4) + 0.5; dc.DrawLine(grid, new Point(6, y), new Point(w - 6, y)); }
             var pts = Points.OrderBy(p => p.At).ToList();
             double step = pts.Count > 1 ? (To - From).TotalSeconds / Math.Max(1, pts.Count) : 60;
             // game bands

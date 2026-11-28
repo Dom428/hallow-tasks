@@ -9,6 +9,8 @@ ends anything without asking, and needs **no admin** for normal use. Light and d
 hangs on exit. 1.4: **Not responding** apps tagged with a one-click **Close**, **Startup apps** switched exactly like Task Manager
 does it, and **Game boost** - free up the PC before or while you play, with everything put back after the game.
 1.5: **closing a game is instant now** - one confirm, then it ends right away.
+1.6: **a cleaner, calmer look matching Hallow Hub** - the pages as text tabs on top, quiet buttons and filter chips, borderless
+cards, hover rows and slim scroll bars, in light and dark mode.
 
 ![Processes grouped by app, sorted by Impact (made-up data)](docs/processes.png)
 

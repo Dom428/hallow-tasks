@@ -72,13 +72,13 @@ namespace HallowTasks
 
         // ---- the light palette (same keys as Theme.xaml; #F07820 / its alpha forms are swapped for the darkened accent later)
         public static readonly Dictionary<string, string> Light = new Dictionary<string, string> {
-            { "Bg", "#F6F4FA" }, { "Side", "#EFECF5" }, { "Panel", "#FFFFFF" }, { "PanelHi", "#EEEAF5" }, { "Well", "#FFFFFF" },
-            { "Line", "#DAD3E6" }, { "LineDim", "#E9E5F0" }, { "BtnBg", "#FFFFFF" }, { "BtnLine", "#C8BFD8" },
+            { "Bg", "#F6F4FA" }, { "Side", "#EFECF5" }, { "Panel", "#FFFFFF" }, { "PanelHi", "#EEEAF5" }, { "Well", "#FFFFFF" }, { "FieldBg", "#FFFFFF" },
+            { "Line", "#DAD3E6" }, { "LineDim", "#E9E5F0" }, { "BtnBg", "#FFFFFF" }, { "BtnLine", "#D6CEE3" }, { "SwitchOff", "#C8BFD8" }, { "KnobOff", "#FFFFFF" },
             { "Text", "#1E1A26" }, { "TextSoft", "#3A3446" }, { "Muted", "#6B6478" }, { "Faint", "#9C95A8" },
             { "AccentGlow", "#26F07820" }, { "Lilac", "#6E50B5" }, { "LilacDim", "#B5A3DD" },
             { "Green", "#1B7A44" }, { "Amber", "#8F5B00" }, { "Red", "#C2333F" },
             { "RedBg", "#1AC2333F" }, { "AmberBg", "#1FA66A00" }, { "GreenBg", "#1A1E8E4F" }, { "LilacBg", "#1A7A5CC0" },
-            { "RowSel", "#2EF07820" }, { "RowHover", "#147A5CC0" }, { "RowChild", "#081E1A26" },
+            { "RowSel", "#2EF07820" }, { "RowHover", "#0D1E1A26" }, { "RowChild", "#081E1A26" },
             { "Heat1", "#1AF07820" }, { "Heat2", "#30F07820" }, { "Heat3", "#4DF07820" },
             { "GraphBg", "#FBFAFD" }, { "GraphGrid", "#E9E5F0" }, { "GraphCpuFill", "#26F07820" }, { "Graph3D", "#7A5CC0" }, { "Graph3DFill", "#267A5CC0" },
             { "GraphEncode", "#1E8E4F" }, { "GraphDecode", "#A66A00" }, { "GraphCopy", "#1F6FB4" }, { "GraphRam", "#1E8E4F" }, { "GraphRamFill", "#221E8E4F" },
@@ -162,12 +162,13 @@ namespace HallowTasks
             list.Add(new object[] { "accent text (HALLOW, sort arrow) on Panel", A, panel, 4.5 });
             list.Add(new object[] { "accent text on Bg", A, bg, 4.5 });
             list.Add(new object[] { "accent text on Side", A, side, 4.5 });
-            list.Add(new object[] { "Accent button text on its tint", L("Text"), Over("#24" + A.Substring(1), Over("#47" + A.Substring(1), panel)), 4.5 });
+            list.Add(new object[] { "a filter chip that is on (Bg text on Text)", bg, L("Text"), 4.5 });
+            list.Add(new object[] { "text on a hovered row", L("Text"), Over(L("RowHover"), panel), 4.5 });
             list.Add(new object[] { "text on the selected row", L("Text"), Over(L("RowSel"), panel), 4.5 });
             list.Add(new object[] { "text on the busiest cell tint", L("Text"), Over(L("Heat3"), panel), 4.5 });
             foreach (var p in new[] { new[] { "Green", "GreenBg" }, new[] { "Amber", "AmberBg" }, new[] { "Red", "RedBg" }, new[] { "Lilac", "LilacBg" } })
                 list.Add(new object[] { p[0] + " pill text on " + p[1], L(p[0]), Over(L(p[1]), panel), 4.5 });
-            list.Add(new object[] { "text on the Danger button", L("Text"), Over(L("RedBg"), panel), 4.5 });
+            list.Add(new object[] { "Danger button text (red on its tint)", L("Red"), Over(L("RedBg"), panel), 4.5 });
             list.Add(new object[] { "letter tile", L("TileText"), L("TileBg"), 4.5 });
             list.Add(new object[] { "on-accent text on a filled accent", Accent.OnAccent(A), A, 4.5 });
             foreach (var g in new[] { "GraphEncode", "GraphDecode", "GraphCopy", "GraphRam", "Graph3D", "SpikeMark", "StutterMark" })

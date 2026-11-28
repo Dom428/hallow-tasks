@@ -1,5 +1,5 @@
-﻿// Hallow Tasks main window: the page list on the left (Processes, What's slowing my game, Performance, Startup, Settings), the
-// open page, and a status line. The window asks for samples only while it's visible and not minimized. The other pages are in
+﻿// Hallow Tasks main window: the page tabs on top (Processes, What's slowing my game, Game boost, Performance, History, Startup,
+// Services; Settings is the gear), the open page, and a slim status bar. The window asks for samples only while it's visible and not minimized. The other pages are in
 // Pages.cs.
 using System;
 using System.Collections.Generic;
@@ -47,48 +47,67 @@ namespace HallowTasks
         }
         void UpdateActive() { if (!Snap.On) c.SetActive(IsVisible && WindowState != WindowState.Minimized); }
 
+        // 1.6 (the Hallow Hub 2.28 look): the pages as text tabs on top (the accent underline on the open one), Settings as a gear on the
+        // right, the open page full size under them, and a slim status bar at the bottom
+        public static string TabLabel(string id)
+        {
+            switch (id) { case "game": return "GAME"; case "startup": return "STARTUP"; default: var p = Pages.FirstOrDefault(x => x[0] == id); return p == null ? id.ToUpperInvariant() : p[1].ToUpperInvariant(); }
+        }
+        Button gearBtn; TextBlock brandWord; readonly List<Button> tabBtns = new List<Button>();
         public void Rebuild()
         {
             Ui.Restyle(this);
-            var root = new Grid();
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(212) });
-            root.ColumnDefinitions.Add(new ColumnDefinition());
-            var side = new DockPanel { Background = Ui.R("Side"), LastChildFill = false };
-            var head = new StackPanel { Margin = new Thickness(16, 18, 16, 18) };
-            head.Children.Add(Ui.Header("TASKS", 18));
-            head.Children.Add(Ui.Muted("A better Task Manager", 11.5, 0));
-            DockPanel.SetDock(head, Dock.Top); side.Children.Add(head);
-            nav.Clear();
+            var root = new DockPanel();
+            // ---- top bar: logo, page tabs; Update (when there is one) and Settings on the right
+            var top = new Border { BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1) };
+            var head = new DockPanel { Margin = new Thickness(20, 0, 12, 0), Height = 56 };
+            var brand = (StackPanel)Ui.Header("TASKS", 16); brand.VerticalAlignment = VerticalAlignment.Center; brand.Margin = new Thickness(0, 0, 18, 0); brand.ToolTip = "Hallow Tasks - a better Task Manager";
+            brandWord = (TextBlock)brand.Children[brand.Children.Count - 1];
+            DockPanel.SetDock(brand, Dock.Left); head.Children.Add(brand);
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            updateBtn = Ui.Btn("Update", () => c.InstallUpdate(), true); updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible; updateBtn.Margin = new Thickness(0, 0, 8, 0);
+            if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + c.PendingUpdate.Version.ToString(2);
+            right.Children.Add(updateBtn);
+            gearBtn = new Button { Content = "Settings", Tag = "icon", Width = 36, Height = 36, Padding = new Thickness(0), Style = Ui.S("Ghost"), ToolTip = "Settings" };
+            gearBtn.Click += (s, e) => Show("settings"); right.Children.Add(gearBtn);
+            DockPanel.SetDock(right, Dock.Right); head.Children.Add(right);
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, ClipToBounds = true };
+            nav.Clear(); tabBtns.Clear();
             foreach (var p in Pages)
             {
-                var id = p[0];
-                var b = new Button { Style = Ui.S("Nav"), Content = Icons.WithText(p[2], p[1], 14, Ui.R("Text")), Margin = new Thickness(8, 0, 8, 0) };
+                var id = p[0]; if (id == "settings") continue;
+                var b = new Button { Style = Ui.S("Tab"), Content = TabLabel(id), ToolTip = p[1] };
                 b.Click += (s, e) => Show(id);
-                DockPanel.SetDock(b, Dock.Top); side.Children.Add(b); nav[id] = b;
+                tabs.Children.Add(b); nav[id] = b; tabBtns.Add(b);
             }
-            var foot = new StackPanel { Margin = new Thickness(16, 0, 16, 14) };
-            updateBtn = Ui.Btn("Update", () => c.InstallUpdate(), true); updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible; updateBtn.HorizontalAlignment = HorizontalAlignment.Left; updateBtn.Margin = new Thickness(0, 0, 0, 10);
-            if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + c.PendingUpdate.Version.ToString(2);
-            foot.Children.Add(updateBtn);
-            foot.Children.Add(Ui.Muted("v" + Program.Version + " · no admin needed", 11, 0));
-            DockPanel.SetDock(foot, Dock.Bottom); side.Children.Add(foot);
-            root.Children.Add(side);
-            var sideLine = new Border { Width = 1, Background = Ui.R("Line"), HorizontalAlignment = HorizontalAlignment.Right }; root.Children.Add(sideLine);
-
-            var right = new DockPanel(); Grid.SetColumn(right, 1);
-            var bar = new DockPanel { Background = Ui.R("Side"), Height = 28 };
-            meter = new TextBlock { FontFamily = Ui.Mono, FontSize = 11, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+            head.Children.Add(tabs);
+            top.Child = head;
+            DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
+            // ---- the slim status bar: what just happened on the left, the live numbers on the right
+            var bar = new DockPanel { Height = 30 };
+            var ver = Ui.Muted("v" + Program.Version, 11); ver.VerticalAlignment = VerticalAlignment.Center; ver.Margin = new Thickness(0, 0, 16, 0); ver.ToolTip = "Hallow Tasks " + Program.Version + " - no admin needed";
+            DockPanel.SetDock(ver, Dock.Right); bar.Children.Add(ver);
+            meter = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
             DockPanel.SetDock(meter, Dock.Right); bar.Children.Add(meter);
-            sayText = new TextBlock { FontSize = 12, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            sayText = new TextBlock { FontSize = 12, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             bar.Children.Add(sayText);
-            var barWrap = new Border { BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bar };
-            DockPanel.SetDock(barWrap, Dock.Bottom); right.Children.Add(barWrap);
-            content = new Border(); right.Children.Add(content);
-            root.Children.Add(right);
+            var barWrap = new Border { BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bar };
+            DockPanel.SetDock(barWrap, Dock.Bottom); root.Children.Add(barWrap);
+            content = new Border(); root.Children.Add(content);
             Content = root;
+            SizeChanged -= OnSize; SizeChanged += OnSize; Fit(ActualWidth > 0 ? ActualWidth : Width);
             Show(page);
         }
-        public void ShowUpdate(string label) { if (updateBtn == null) return; updateBtn.Content = label; updateBtn.Visibility = Visibility.Visible; }
+        void OnSize(object s, SizeChangedEventArgs e) { Fit(e.NewSize.Width); }
+        // narrow windows: tighter tabs, then the logo word goes (the icon stays) - the tabs never clip
+        public void Fit(double width)
+        {
+            if (double.IsNaN(width) || width <= 0) return;
+            var pad = width < 1080 ? 8.0 : width < 1180 ? 10 : 12;
+            foreach (var b in tabBtns) b.Padding = new Thickness(pad, 0, pad, 0);
+            if (brandWord != null) brandWord.Visibility = width < 1040 && updateBtn != null && updateBtn.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        }
+        public void ShowUpdate(string label) { if (updateBtn == null) return; updateBtn.Content = label; updateBtn.Visibility = Visibility.Visible; Fit(ActualWidth); }
         public void Say(string text)
         {
             if (sayText == null) return; sayText.Text = text ?? "";
@@ -101,6 +120,7 @@ namespace HallowTasks
             id = PageId(id) ?? "processes";
             page = id;
             foreach (var kv in nav) kv.Value.Tag = kv.Key == id ? "on" : null;
+            if (gearBtn != null) gearBtn.Background = Ui.R(id == "settings" ? "PanelHi" : "Heat0");
             if (id == "startup" && c.StartupItems == null) c.RefreshStartup();
             if (id == "services" && c.ServiceList == null) c.RefreshServices();
             BuildPage();
@@ -151,57 +171,56 @@ namespace HallowTasks
 
         FrameworkElement ProcessesPage()
         {
-            var dock = new DockPanel { Margin = new Thickness(18, 14, 18, 10) }; procView = dock; detailsFor = null;
-            // top: title, search, chips
-            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-            var title = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            title.Children.Add(Ui.T("Processes", 20, true)); shown = Ui.Muted("", 12); shown.Margin = new Thickness(10, 6, 0, 0); shown.FontFamily = Ui.Mono; title.Children.Add(shown);
+            var dock = new DockPanel { Margin = new Thickness(24, 16, 24, 12) }; procView = dock; detailsFor = null;
+            // top: title, quiet filter chips, search
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var title = Ui.T("Processes", 22, true); title.VerticalAlignment = VerticalAlignment.Center; title.Margin = new Thickness(0, 0, 18, 0); title.TextWrapping = TextWrapping.NoWrap;
             DockPanel.SetDock(title, Dock.Left); top.Children.Add(title);
-            search = Ui.Field(searchText, 240); search.ToolTip = "Search by name, publisher, path or PID (Ctrl+F)";
+            search = Ui.Field(searchText, 240); search.ToolTip = "Search by name, publisher, path or PID (Ctrl+F)"; search.Padding = new Thickness(32, 0, 10, 0);
             search.TextChanged += (s, e) => { searchText = search.Text; RefreshProcesses(); };
-            var sbox = new Grid { Width = 240, HorizontalAlignment = HorizontalAlignment.Right }; sbox.Children.Add(search);
-            var hint = Ui.Muted("Search", 12); hint.Margin = new Thickness(11, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false; hint.FontFamily = Ui.Mono;
+            var sbox = new Grid { Width = 240, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center }; sbox.Children.Add(search);
+            var si = Icons.Make("magnifying-glass", 12, Ui.R("Muted")); si.HorizontalAlignment = HorizontalAlignment.Left; si.Margin = new Thickness(12, 0, 0, 0); si.IsHitTestVisible = false; sbox.Children.Add(si);
+            var hint = Ui.Muted("Search processes", 12.5); hint.Margin = new Thickness(33, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false;
             hint.Visibility = searchText.Length == 0 ? Visibility.Visible : Visibility.Collapsed; search.TextChanged += (s, e) => hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             sbox.Children.Add(hint);
             DockPanel.SetDock(sbox, Dock.Right); top.Children.Add(sbox);
-            var chipRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
+            var chipRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             chips.Clear();
             foreach (var f in new[] { "All", "Apps", "Background", "Windows", "Hallow" })
             {
-                var ff = f; var t = new ToggleButton { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = filter == f };
+                var ff = f; var t = new ToggleButton { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 0), IsChecked = filter == f };
                 t.Click += (s, e) => { filter = ff; foreach (var kv in chips) kv.Value.IsChecked = kv.Key == filter; RefreshProcesses(); };
                 chips[f] = t; chipRow.Children.Add(t);
             }
-            var treeBtn = new ToggleButton { Content = "Tree", Style = Ui.S("Chip"), Margin = new Thickness(6, 0, 0, 0), IsChecked = c.S.TreeView, ToolTip = "Tree view: every process under the one that started it (parent \u2192 children), with End tree. Off: grouped by app, like Task Manager." };
+            var treeBtn = new ToggleButton { Content = "Tree", Style = Ui.S("Chip"), Margin = new Thickness(8, 0, 0, 0), IsChecked = c.S.TreeView, ToolTip = "Tree view: every process under the one that started it (parent \u2192 children), with End tree. Off: grouped by app, like Task Manager." };
             treeBtn.Click += (s, e) => { c.S.TreeView = treeBtn.IsChecked == true; c.S.Save(); selKey = null; selChild = null; RefreshProcesses(); };
-            chipRow.Children.Add(new Border { Width = 1, Background = Ui.R("Line"), Margin = new Thickness(6, 3, 0, 3) }); chipRow.Children.Add(treeBtn);
+            chipRow.Children.Add(new Border { Width = 1, Height = 16, Background = Ui.R("LineDim"), Margin = new Thickness(4, 0, 0, 0) }); chipRow.Children.Add(treeBtn);
             top.Children.Add(chipRow);
             DockPanel.SetDock(top, Dock.Top); dock.Children.Add(top);
 
             // bottom: the details strip of the selected row
-            details = new Border { Background = Ui.R("Panel"), BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 10, 0, 0) };
+            details = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(18, 14, 16, 12), Margin = new Thickness(0, 12, 0, 0) };
             DockPanel.SetDock(details, Dock.Bottom); dock.Children.Add(details);
 
-            // the table: column headers, then the rows
-            var table = new Border { Background = Ui.R("Panel"), BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3) };
+            // the table: quiet column headers (the totals above each name), then the rows
+            var table = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(6, 4, 6, 6) };
             var tdock = new DockPanel();
             var hg = (Grid)System.Windows.Markup.XamlReader.Parse("<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">" + ProcessColumns.ColDefs() + "</Grid>");
-            hg.Margin = new Thickness(0, 0, 10, 0);
+            hg.Margin = new Thickness(0, 0, 10, 4);
             heads.Clear();
             var cols = new List<string[]> { new[] { "name", "Name", "" } }; cols.AddRange(ProcessColumns.Cols);
             for (int i = 0; i < cols.Count; i++)
             {
                 var id = cols[i][0];
-                var big = new TextBlock { FontFamily = Ui.Mono, FontSize = 12.5, Foreground = Ui.R("Text"), HorizontalAlignment = i == 0 || id == "publisher" || id == "path" ? HorizontalAlignment.Left : HorizontalAlignment.Right };
+                var big = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Ui.R("Text"), HorizontalAlignment = i == 0 || id == "publisher" || id == "path" ? HorizontalAlignment.Left : HorizontalAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis };
                 var small = new TextBlock { Text = cols[i][1], FontSize = 11, Foreground = Ui.R("Muted"), HorizontalAlignment = big.HorizontalAlignment };
                 var sp = new StackPanel(); sp.Children.Add(big); sp.Children.Add(small);
                 var b = new Button { Style = Ui.S("Head"), Content = sp, HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = HeadTip(id) };
                 if (i == 0) b.Padding = new Thickness(22, 0, 0, 0);
                 if (id != "path") b.Click += (s, e) => SortBy(id); else b.Cursor = Cursors.Arrow;
-                Grid.SetColumn(b, i); hg.Children.Add(b); heads[id] = new[] { big, small };
+                Grid.SetColumn(b, i); hg.Children.Add(b); heads[id] = new[] { big, small }; if (i == 0) shown = big;   // the Name column's total: how many apps / processes
             }
-            var hwrap = new Border { Child = hg, BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(0, 0, 0, 1), Background = Ui.R("PanelHi") };
-            DockPanel.SetDock(hwrap, Dock.Top); tdock.Children.Add(hwrap);
+            DockPanel.SetDock(hg, Dock.Top); tdock.Children.Add(hg);
             if (rows == null) rows = new RowSync();
             list = new ItemsControl { ItemTemplate = ProcessColumns.RowTemplate(), Template = ProcessColumns.ListTemplate(), ItemsSource = rows.Items, Focusable = false };
             list.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
@@ -308,9 +327,8 @@ namespace HallowTasks
                 SetHead("cpu", Fmt.Pct(sys.Cpu)); SetHead("ram", sys.RamTotal > 0 ? Fmt.Pct(100.0 * sys.RamUsed / sys.RamTotal) : "-"); SetHead("gpu", sys.GpuKnown ? Fmt.Pct(sys.Gpu3D) : "-");
                 SetHead("gpumem", sys.VramTotal > 0 ? Fmt.Pct(100.0 * sys.VramUsed / sys.VramTotal) : sys.VramUsed > 0 ? Fmt.Bytes(sys.VramUsed) : "-");
                 SetHead("disk", Fmt.Rate(sys.DiskRead + sys.DiskWrite)); SetHead("net", Fmt.Bits(sys.NetUp + sys.NetDown)); SetHead("power", ""); SetHead("publisher", ""); SetHead("path", "");
-                SetHead("name", "");
             }
-            foreach (var kv in heads) { var col = kv.Key == "name" ? "name" : kv.Key; var arrow = SortCol == col || (SortCol == "impact" && col == "name") ? (SortCol == "impact" ? "  ▾ impact" : c.S.SortUp ? "  ▴" : "  ▾") : ""; kv.Value[1].Text = (kv.Key == "name" ? "Name" : ProcessColumns.Cols.First(x => x[0] == kv.Key)[1]) + arrow; kv.Value[1].Foreground = arrow.Length > 0 ? Ui.R("AccentBrush") : Ui.R("Muted"); }
+            foreach (var kv in heads) { var col = kv.Key == "name" ? "name" : kv.Key; var arrow = SortCol == col || (SortCol == "impact" && col == "name") ? (SortCol == "impact" ? "  ▾ impact" : c.S.SortUp ? "  ▴" : "  ▾") : ""; kv.Value[1].Text = (kv.Key == "name" ? "Name" : ProcessColumns.Cols.First(x => x[0] == kv.Key)[1]) + arrow; kv.Value[1].Foreground = arrow.Length > 0 ? Ui.R("Text") : Ui.R("Muted"); kv.Value[1].FontWeight = arrow.Length > 0 ? FontWeights.SemiBold : FontWeights.Normal; }
             if (c.S.TreeView) { RefreshTree(groups); return; }
             var shownGroups = Grouping.Sort(groups.Where(g => Grouping.Matches(g, searchText, filter) && !(g.Members.Count == 1 && g.Members[0].Pid == 0)), SortCol, SortCol == "impact" ? true : !c.S.SortUp);
             if (shown != null) shown.Text = shownGroups.Count + " apps · " + shownGroups.Sum(g => g.Members.Count) + " processes";
@@ -389,9 +407,9 @@ namespace HallowTasks
             detailsFor = key;
             var dock = new DockPanel();
             var left = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-            var tl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-            tl.Children.Add(Ui.Tile(g.Title, Ui.ProgramIcon(x == null ? null : x.Path), 20));
-            var nm = Ui.T(p != null ? p.Name : g.Title, 14.5, true); nm.Margin = new Thickness(8, 0, 0, 0); nm.VerticalAlignment = VerticalAlignment.Center; tl.Children.Add(nm);
+            var tl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            tl.Children.Add(Ui.Tile(g.Title, Ui.ProgramIcon(x == null ? null : x.Path), 22));
+            var nm = Ui.T(p != null ? p.Name : g.Title, 16, true); nm.Margin = new Thickness(10, 0, 0, 0); nm.VerticalAlignment = VerticalAlignment.Center; tl.Children.Add(nm);
             var why = p != null ? c.WhyNot(p) : c.WhyNot(g);
             if (g.IsAntiCheat || (p != null && Known.IsAntiCheat(p.Name))) { var pl = Ui.Pill(Known.AntiCheatTag, "Amber", "AmberBg"); pl.Margin = new Thickness(10, 0, 0, 0); tl.Children.Add(pl); }
             else if (g.IsGame) { var pl = Ui.Pill("Your game — never touched by itself", "Green", "GreenBg"); pl.Margin = new Thickness(10, 0, 0, 0); tl.Children.Add(pl); }
@@ -409,26 +427,25 @@ namespace HallowTasks
                 var pr = c.Ctl.GetPriority(x.Pid);
                 left.Children.Add(kv("Started", started + "   priority " + (pr == null ? "?" : PriorityKeeper.Word(pr.Value)) + "   " + x.Threads + " threads"));
             }
-            detailsNums = new TextBlock { FontFamily = Ui.Mono, FontSize = 11.5, Foreground = Ui.R("Lilac"), Margin = new Thickness(0, 4, 0, 0), Text = Nums(g, p) };
+            detailsNums = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), Margin = new Thickness(0, 6, 0, 0), Text = Nums(g, p), TextTrimming = TextTrimming.CharacterEllipsis };
             left.Children.Add(detailsNums);
-            var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, MaxWidth = 470 };
-            Action<Button> add = b => { b.Margin = new Thickness(6, 0, 0, 6); btns.Children.Add(b); };
+            // 1.6: End task (or Close game / Close for a Not responding app) is the one strong button; the rest are quiet, and the
+            // rare ones (Open file location, Search online, Scan with Defender, Copy details) are in the "More" menu
+            var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, MaxWidth = 500 };
+            Action<Button> add = b => { b.Margin = new Thickness(4, 0, 0, 6); btns.Children.Add(b); };
             var closeGame = c.CloseGameTarget(g, p);   // v1.3: only for a process tagged Game (never anti-cheat or a launcher)
             if (closeGame != null) add(Ui.Danger("Close game…", () => CloseGame(closeGame)));
             var closeApp = closeGame == null ? c.CloseAppTarget(g, p) : null;   // v1.4: a "Not responding" app (same safe flow)
             if (closeApp != null) add(Ui.Danger("Close (not responding)…", () => CloseApp(closeApp)));
             var end = Ui.Danger("End task", () => EndSelected(false)); end.IsEnabled = why == null; if (why != null) { end.ToolTip = why; ToolTipService.SetShowOnDisabled(end, true); } add(end);
-            var tree = Ui.Btn(c.S.TreeView ? "End tree" : "End process tree", () => EndSelected(true)); tree.IsEnabled = why == null; if (why != null) { tree.ToolTip = why; ToolTipService.SetShowOnDisabled(tree, true); } add(tree);
-            var prio = Ui.Btn("Priority...", () => PrioritySelected()); prio.IsEnabled = why == null; add(prio);
-            var aff = Ui.Btn("Affinity...", () => AffinitySelected()); aff.IsEnabled = why == null; add(aff);
+            var tree = Ui.Ghost(c.S.TreeView ? "End tree" : "End process tree", () => EndSelected(true)); tree.IsEnabled = why == null; if (why != null) { tree.ToolTip = why; ToolTipService.SetShowOnDisabled(tree, true); } add(tree);
+            var prio = Ui.Ghost("Priority...", () => PrioritySelected()); prio.IsEnabled = why == null; add(prio);
+            var aff = Ui.Ghost("Affinity...", () => AffinitySelected()); aff.IsEnabled = why == null; add(aff);
             bool ecoOn = p != null ? (c.EcoOn(p) || c.Ctl.GetEfficiency(p.Pid) == true) : (c.EcoOn(g) || (x != null && c.Ctl.GetEfficiency(x.Pid) == true));
-            var eco = Ui.Btn(ecoOn ? "Efficiency off" : "Efficiency mode", () => EfficiencySelected(!ecoOn), false, EcoKeeper.What); eco.IsEnabled = why == null; if (why != null) { eco.ToolTip = why; ToolTipService.SetShowOnDisabled(eco, true); } add(eco);
-            add(Ui.Btn("Open file location", () => Done(c.OpenLocation(x == null ? null : x.Path), null)));
-            add(Ui.Btn("Search online", () => { if (x != null) { c.SearchOnline(x); Say("Opened a web search for " + x.Name + " in your browser."); } }, false, "Opens your browser with a web search for " + (x == null ? "it" : x.Name) + " - only when you click."));
-            var scan = Ui.Btn(c.Scanning ? "Scanning..." : "Scan with Defender", null, false, "Microsoft Defender checks the program's file (through Hallow Guard when it offers that, otherwise Defender's own scanner).");
-            scan.Click += (s, e) => { scan.Content = "Scanning..."; scan.IsEnabled = false; c.Scan(x == null ? null : x.Path, m => { scan.Content = "Scan with Defender"; scan.IsEnabled = true; Dialogs.Info(this, "Scan with Defender", m); }); };
-            scan.IsEnabled = x != null && x.Path != null && !c.Scanning; add(scan);
-            add(Ui.Btn("Copy details", () => { c.CopyDetails(g, p); Say("Copied the details."); }));
+            var eco = Ui.Ghost(ecoOn ? "Efficiency off" : "Efficiency mode", () => EfficiencySelected(!ecoOn), EcoKeeper.What); eco.IsEnabled = why == null; if (why != null) { eco.ToolTip = why; ToolTipService.SetShowOnDisabled(eco, true); } add(eco);
+            var more = Ui.Ghost("More", null, "More: Open file location, Search online, Scan with Defender, Copy details"); more.Tag = "icon"; more.Width = 34; more.Padding = new Thickness(0); more.Height = 30;
+            more.Click += (s, e) => { var m = MoreMenu(g, p, x); m.PlacementTarget = more; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
+            add(more);
             DockPanel.SetDock(btns, Dock.Right); dock.Children.Add(btns); dock.Children.Add(left);
             details.Child = dock;
         }
@@ -511,6 +528,17 @@ namespace HallowTasks
             }
             if (run.Now == GameCloseRun.State.Closed || run.Now == GameCloseRun.State.Forced) { selKey = null; selChild = null; Done(null, run.DoneText); }
             else { detailsFor = null; RefreshProcesses(); }
+        }
+        // the details strip's "More" menu (1.6): the rarer actions
+        ContextMenu MoreMenu(AppGroup g, ProcInfo p, ProcInfo x)
+        {
+            var m = new ContextMenu();
+            Action<string, string, Action, bool, string> item = (label, icon, act, on, tip) => { var mi = new MenuItem { Header = label, IsEnabled = on, Icon = Icons.Make(icon, 13, Ui.R("Text")), ToolTip = tip }; mi.Click += (s, e) => act(); m.Items.Add(mi); };
+            item("Open file location", "folder-open", () => Done(c.OpenLocation(x == null ? null : x.Path), null), x != null && x.Path != null, null);
+            item("Search online", "globe", () => { if (x != null) { c.SearchOnline(x); Say("Opened a web search for " + x.Name + " in your browser."); } }, x != null, "Opens your browser with a web search for " + (x == null ? "it" : x.Name) + " - only when you click.");
+            item(c.Scanning ? "Scanning..." : "Scan with Defender", "shield-halved", () => { Say("Scanning " + x.Name + " with Microsoft Defender..."); c.Scan(x.Path, msg => Dialogs.Info(this, "Scan with Defender", msg)); }, x != null && x.Path != null && !c.Scanning, "Microsoft Defender checks the program's file (through Hallow Guard when it offers that, otherwise Defender's own scanner).");
+            item("Copy details", "copy", () => { c.CopyDetails(g, p); Say("Copied the details."); }, true, null);
+            return m;
         }
         ContextMenu MenuFor(AppGroup g, ProcInfo p)
         {

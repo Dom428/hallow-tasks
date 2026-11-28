@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.5";
+        public const string Version = "1.6";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -93,6 +93,10 @@ namespace HallowTasks
             { w.Show(page); w.Refresh(); Snap.Save(w, F(page), 1300, 800); }
             // the processes list with Discord open and selected (the details strip), searched, and filtered
             w.Show("processes"); w.SnapSelect("discord", true); w.Refresh(); Snap.Save(w, F("processes-details"), 1300, 800);
+            // 1.6: the smallest window (1000 x 600): the tabs fit, nothing overlaps
+            w.Fit(1000);
+            foreach (var pg in new[] { "processes", "performance", "startup", "services", "boost" }) { w.Show(pg); w.Refresh(); Snap.Save(w, F(pg + "-narrow"), 1000, 600); }
+            w.Fit(1300); w.Show("processes"); w.Refresh();
             w.SnapSearch("chrome"); w.Refresh(); Snap.Save(w, F("processes-search"), 1300, 800); w.SnapSearch("");
             w.SnapFilter("Hallow"); w.Refresh(); Snap.Save(w, F("processes-hallow"), 1300, 800); w.SnapFilter("All");
             w.SnapSelect("exe:sguard64", false); w.Refresh(); Snap.Save(w, F("processes-anticheat"), 1300, 800);

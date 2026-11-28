@@ -49,10 +49,10 @@ namespace HallowTasks
         }
         public static TextBlock Muted(string text, double size = 12, double bottom = 0) { return T(text, size, false, R("Muted"), bottom); }
         public static TextBlock Num(string text, double size = 12, Brush fg = null) { var t = new TextBlock { Text = text, FontSize = size, FontFamily = Mono }; if (fg != null) t.Foreground = fg; return t; }
-        // a heading in the console style: spaced capitals in the head font
+        // a section label (1.6, the Hallow Hub look): small semibold capitals in Muted, with a little room below
         public static TextBlock Caps(string text, double size = 11, Brush fg = null)
         {
-            return new TextBlock { Text = Spaced(text.ToUpperInvariant()), FontSize = size, FontFamily = Head, Foreground = fg ?? R("Lilac"), FontWeight = FontWeights.SemiBold };
+            return new TextBlock { Text = text.ToUpperInvariant(), FontSize = Math.Min(size, 11), Foreground = fg ?? R("Muted"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
         }
         public static string Spaced(string s) { var sb = new System.Text.StringBuilder(); foreach (var c in s) { if (sb.Length > 0) sb.Append(' '); sb.Append(c); } return sb.ToString(); }
         public static Button Btn(string label, Action click, bool accent = false, string tip = null)
@@ -63,23 +63,32 @@ namespace HallowTasks
             return b;
         }
         public static Button Danger(string label, Action click) { var b = Btn(label, click); b.Style = S("Danger"); return b; }
+        // a quiet secondary button (no fill or line until the mouse is on it)
+        public static Button Ghost(string label, Action click, string tip = null) { var b = Btn(label, click, false, tip); b.Style = S("Ghost"); return b; }
+        // a list row: no lines, a soft background under the mouse; selected = the accent tint
+        public static Border ListRow(UIElement child, bool selected = false)
+        {
+            var b = new Border { Style = S("Row"), Child = child, Margin = new Thickness(0, 0, 0, 2) };
+            if (selected) b.Background = R("RowSel");
+            return b;
+        }
         public static StackPanel Row(params UIElement[] items) { var p = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var i in items) p.Children.Add(i); return p; }
         public static Border Card(UIElement child, double pad = 16)
         {
-            return new Border { Child = child, Background = R("Panel"), BorderBrush = R("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(pad) };
+            return new Border { Child = child, Background = R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(Math.Max(pad, 16)) };
         }
         // a small coloured label ("Anti-cheat - leave alone", "Game", "Lowered")
         public static Border Pill(string text, string fgKey, string bgKey)
         {
-            return new Border { Background = R(bgKey), BorderBrush = R(fgKey), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(2), Padding = new Thickness(7, 1, 7, 2), VerticalAlignment = VerticalAlignment.Center,
+            return new Border { Background = R(bgKey), CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = text, FontSize = 11, Foreground = R(fgKey), FontWeight = FontWeights.SemiBold } };
         }
         public static FrameworkElement Header(string word, double size = 20)
         {
             var title = new StackPanel { Orientation = Orientation.Horizontal };
-            try { title.Children.Add(new Image { Source = AppIcon(), Width = size + 8, Height = size + 8, Margin = new Thickness(0, 0, 10, 0) }); } catch { }
-            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = size, FontWeight = FontWeights.Bold, Foreground = R("AccentBrush"), VerticalAlignment = VerticalAlignment.Center, FontFamily = Head });
-            title.Children.Add(new TextBlock { Text = " " + word, FontSize = size, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center, FontFamily = Head });
+            try { title.Children.Add(new Image { Source = AppIcon(), Width = size + 8, Height = size + 8, Margin = new Thickness(0, 0, 9, 0) }); } catch { }
+            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = size, FontWeight = FontWeights.Bold, Foreground = R("AccentBrush"), VerticalAlignment = VerticalAlignment.Center });
+            title.Children.Add(new TextBlock { Text = " " + word, FontSize = size, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center });
             return title;
         }
         public static CheckBox Switch(string text, bool on, Action<bool> changed)
@@ -130,7 +139,7 @@ namespace HallowTasks
         {
             if (img != null) return new Image { Source = img, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
             var letter = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant();
-            return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(3), Background = R("TileBg"), VerticalAlignment = VerticalAlignment.Center,
+            return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size >= 24 ? 6 : 4), Background = R("TileBg"), VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = letter, FontSize = size * 0.62, FontWeight = FontWeights.Bold, Foreground = R("TileText"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         }
     }

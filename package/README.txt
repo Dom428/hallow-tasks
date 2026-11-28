@@ -55,6 +55,14 @@ GOOD TO KNOW
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
 
+WHAT'S NEW IN 1.6
+- A cleaner, calmer look matching Hallow Hub: the pages are text tabs along the top (Settings
+  is the gear on the right), with quiet buttons and filter chips, borderless cards, a calmer
+  process list (no lines between rows, a soft highlight under the mouse, rounded usage tints),
+  calmer graphs, slim scroll bars and a slim status bar. The rarer actions of a selected
+  process (Open file location, Search online, Scan with Defender, Copy details) are in its
+  "..." menu and the right-click menu. Same features, same shortcuts, light and dark mode.
+
 WHAT'S NEW IN 1.5
 - Closing a game is instant now: one confirm ("End <game> now? Unsaved progress is lost."),
   then Close now ends it and its own helpers right away - no 10-second wait. Anti-cheat,

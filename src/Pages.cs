@@ -14,9 +14,9 @@ namespace HallowTasks
         static ScrollViewer Scroll(UIElement child) { return new ScrollViewer { Content = child, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; }
         static StackPanel PageBody(string title, string sub)
         {
-            var sp = new StackPanel { Margin = new Thickness(22, 16, 22, 20) };
-            sp.Children.Add(Ui.T(title, 20, true, null, 2));
-            if (sub != null) sp.Children.Add(Ui.Muted(sub, 12, 14));
+            var sp = new StackPanel { Margin = new Thickness(24, 18, 24, 24) };
+            sp.Children.Add(Ui.T(title, 22, true, null, 4));
+            if (sub != null) { var st = Ui.Muted(sub, 12.5, 16); st.MaxWidth = 980; st.HorizontalAlignment = HorizontalAlignment.Left; sp.Children.Add(st); } else sp.Children.Add(new Border { Height = 10 });
             return sp;
         }
 
@@ -27,7 +27,7 @@ namespace HallowTasks
             if (c.Game == null)
             {
                 var box = new StackPanel();
-                box.Children.Add(Ui.Caps("No game running", 12, Ui.R("Lilac")));
+                box.Children.Add(Ui.Caps("No game running"));
                 box.Children.Add(Ui.T("Start a game and come back - this page ranks what else is using your PC while you play.", 13, false, Ui.R("Text"), 8));
                 var games = Known.Games.Concat(c.S.ExtraGames).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 box.Children.Add(Ui.Muted("Games it knows: " + string.Join(", ", games.Select(g => g.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? g : g + ".exe")) + ", and whatever Hallow Hub says you're playing. Add more in Settings.", 12, 8));
@@ -51,7 +51,7 @@ namespace HallowTasks
             stat("GAME CPU", Fmt.Pct(gg != null ? gg.Cpu : c.Game.Cpu)); stat("GAME GPU", Fmt.Pct(gg != null ? gg.Gpu : c.Game.Gpu)); stat("GAME RAM", Fmt.Bytes(gg != null ? gg.Ram : c.Game.Ram));
             if (c.Last != null) { stat("PC CPU", Fmt.Pct(c.Last.Sys.Cpu)); stat("PC GPU", c.Last.Sys.GpuKnown ? Fmt.Pct(c.Last.Sys.Gpu3D) : "-"); }
             DockPanel.SetDock(nums, Dock.Right); head.Children.Insert(0, nums);
-            var hc = Ui.Card(head, 14); hc.BorderBrush = Ui.R("Green"); hc.Margin = new Thickness(0, 0, 0, 12); sp.Children.Add(hc);
+            var hc = Ui.Card(head, 16); hc.Margin = new Thickness(0, 0, 0, 12); sp.Children.Add(hc);
 
             var rows = c.Watch.Rank(c.Groups, c.Game, 12);
             var table = new StackPanel();
@@ -64,7 +64,7 @@ namespace HallowTasks
             foreach (var r in rows)
             {
                 i++; var row = GameGrid(); row.Margin = new Thickness(0, 0, 0, 0); row.MinHeight = 36;
-                var bg = new Border { Background = i % 2 == 0 ? Ui.R("RowChild") : Ui.R("Heat0"), BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
+                var bg = Ui.ListRow(row);
                 var n = Ui.Num(i.ToString(), 12, Ui.R("Muted")); n.VerticalAlignment = VerticalAlignment.Center; n.Margin = new Thickness(6, 0, 0, 0); row.Children.Add(n);
                 var name = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 name.Children.Add(Ui.Tile(r.Group.Title, Ui.ProgramIcon(r.Group.Path), 16));
@@ -73,8 +73,8 @@ namespace HallowTasks
                 Grid.SetColumn(name, 1); row.Children.Add(name);
                 Action<int, string, double> num = (col, t, pct) => { var tb = Ui.Num(t, 12, Ui.R(pct >= 15 ? "Amber" : "Text")); tb.HorizontalAlignment = HorizontalAlignment.Right; tb.VerticalAlignment = VerticalAlignment.Center; tb.Margin = new Thickness(0, 0, 8, 0); Grid.SetColumn(tb, col); row.Children.Add(tb); };
                 num(2, Fmt.Pct(r.Cpu), r.Cpu); num(3, Fmt.Pct(r.Gpu), r.Gpu); num(4, Fmt.Rate(r.Disk), r.Disk / 1048576 * 5);
-                var barBack = new Border { Height = 6, Background = Ui.R("GraphBg"), CornerRadius = new CornerRadius(1), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 10, 0) };
-                var barFill = new Border { Height = 6, Background = Ui.R(r.Tag == Known.AntiCheatTag ? "Amber" : "AccentBrush"), CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(2, 100 * r.Score / top) };
+                var barBack = new Border { Height = 4, Background = Ui.R("LineDim"), CornerRadius = new CornerRadius(2), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 10, 0) };
+                var barFill = new Border { Height = 4, Background = Ui.R(r.Tag == Known.AntiCheatTag ? "Amber" : "AccentBrush"), CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(2, 100 * r.Score / top) };
                 var barGrid = new Grid(); barGrid.Children.Add(barBack); barFill.Margin = new Thickness(6, 0, 0, 0); barGrid.Children.Add(barFill); Grid.SetColumn(barGrid, 5); row.Children.Add(barGrid);
                 var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
                 var lowered = c.Keeper.Lowered.Where(e => r.Group.Members.Any(m => m.Pid == e.Pid && m.CreateTime == e.Created)).ToList();
@@ -86,23 +86,23 @@ namespace HallowTasks
                     if (eco)
                     {
                         var pl = Ui.Pill("Efficiency", "Green", "GreenBg"); pl.ToolTip = EcoKeeper.What; pl.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(pl);
-                        var off = Ui.Btn("Efficiency off", () => { var e = c.SetEfficiency(g, false); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say("Efficiency mode is off for " + g.Title + "."); gameAt = null; Refresh(); }, false, "Back to normal (its priority too).");
+                        var off = Ui.Ghost("Efficiency off", () => { var e = c.SetEfficiency(g, false); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say("Efficiency mode is off for " + g.Title + "."); gameAt = null; Refresh(); }, "Back to normal (its priority too).");
                         off.Padding = new Thickness(8, 3, 8, 3); off.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(off);
                     }
                     else if (lowered.Count == 0)
                     {
-                        var eb = Ui.Btn("Efficiency", () => { var e = c.SetEfficiency(g, true); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(g.Title + " is in Efficiency mode - what Windows 11's own Efficiency mode does (EcoQoS + Idle priority)."); gameAt = null; Refresh(); }, false, EcoKeeper.What);
+                        var eb = Ui.Ghost("Efficiency", () => { var e = c.SetEfficiency(g, true); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(g.Title + " is in Efficiency mode - what Windows 11's own Efficiency mode does (EcoQoS + Idle priority)."); gameAt = null; Refresh(); }, EcoKeeper.What);
                         eb.Padding = new Thickness(8, 3, 8, 3); eb.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(eb);
                     }
                     if (lowered.Count > 0) { var pl = Ui.Pill("Lowered", "Lilac", "LilacBg"); pl.ToolTip = PriorityKeeper.Word(lowered[0].Now) + " until the game closes"; pl.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(pl); }
                     foreach (var pr in new[] { Prio.BelowNormal, Prio.Idle })
                     {
                         var to = pr; if (lowered.Count > 0 || eco) continue;
-                        var b = Ui.Btn(PriorityKeeper.Word(pr), () => { var e = c.LowerGroup(g, to); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(g.Title + " is at " + PriorityKeeper.Word(to) + " priority until the game closes."); gameAt = null; Refresh(); },
-                            false, to == Prio.Idle ? "Only runs when nothing else wants the CPU - put back when the game closes." : "Gets the CPU after your game - put back when the game closes.");
+                        var b = Ui.Ghost(PriorityKeeper.Word(pr), () => { var e = c.LowerGroup(g, to); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(g.Title + " is at " + PriorityKeeper.Word(to) + " priority until the game closes."); gameAt = null; Refresh(); },
+                            to == Prio.Idle ? "Only runs when nothing else wants the CPU - put back when the game closes." : "Gets the CPU after your game - put back when the game closes.");
                         b.Padding = new Thickness(8, 3, 8, 3); b.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(b);
                     }
-                    if (lowered.Count > 0) { var rb = Ui.Btn("Restore", () => { c.RestoreGroup(lowered[0].Name); foreach (var e in lowered) c.Keeper.Restore(e.Pid); Say(g.Title + " is back to its normal priority."); gameAt = null; Refresh(); }); rb.Padding = new Thickness(8, 3, 8, 3); rb.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(rb); }
+                    if (lowered.Count > 0) { var rb = Ui.Ghost("Restore", () => { c.RestoreGroup(lowered[0].Name); foreach (var e in lowered) c.Keeper.Restore(e.Pid); Say(g.Title + " is back to its normal priority."); gameAt = null; Refresh(); }); rb.Padding = new Thickness(8, 3, 8, 3); rb.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(rb); }
                     var end = Ui.Danger("End task", () =>
                     {
                         if (!Dialogs.Confirm(this, "End " + g.Title + "?", (g.Members.Count > 1 ? g.Title + " has " + g.Members.Count + " processes - all of them end. " : "") + "Anything unsaved in it is lost. Your game isn't touched.", "End task", true)) return;
@@ -176,6 +176,7 @@ namespace HallowTasks
             grid.Add(PerfCard("GPU memory", "vram", g => g.Add(Ring("vram"), "GraphVram", "GraphVramFill"), false));
             grid.Add(PerfCard("Disk", "disk", g => { g.Max = 0; g.MinScale = 1048576; g.Add(Ring("diskr"), "GraphRead", "GraphReadFill"); g.Add(Ring("diskw"), "GraphWrite"); }, false, new[] { new[] { "Read", "GraphRead" }, new[] { "Write", "GraphWrite" } }));
             grid.Add(PerfCard("Network", "net", g => { g.Max = 0; g.MinScale = 125000; g.Add(Ring("netdown"), "GraphDown", "GraphDownFill"); g.Add(Ring("netup"), "GraphUp"); }, false, new[] { new[] { "Receive", "GraphDown" }, new[] { "Send", "GraphUp" } }));
+            grid.Panel.Margin = new Thickness(0, 0, -12, 0);   // the cards' right gap ends at the page margin
             sp.Children.Add(grid.Panel);
             return Scroll(sp);
         }
@@ -184,10 +185,10 @@ namespace HallowTasks
         {
             var box = new StackPanel();
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
-            var big = Ui.Num("", 20, Ui.R("Text")); DockPanel.SetDock(big, Dock.Right); head.Children.Add(big); perfText[id + "-big"] = big;
-            head.Children.Add(Ui.Caps(title, 12));
+            var big = Ui.Num("", 22, Ui.R("Text")); big.FontWeight = FontWeights.SemiBold; big.VerticalAlignment = VerticalAlignment.Bottom; DockPanel.SetDock(big, Dock.Right); head.Children.Add(big); perfText[id + "-big"] = big;
+            var ttl = Ui.T(title, 15, true); ttl.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(ttl);
             box.Children.Add(head);
-            var line = Ui.Num("", 11, Ui.R("Muted")); line.TextWrapping = TextWrapping.Wrap; line.Margin = new Thickness(0, 0, 0, 8); box.Children.Add(line); perfText[id + "-line"] = line;
+            var line = Ui.Num("", 11.5, Ui.R("Muted")); line.TextWrapping = TextWrapping.Wrap; line.Margin = new Thickness(0, 0, 0, 12); box.Children.Add(line); perfText[id + "-line"] = line;
             if (cpu && c.S.PerCore)
             {
                 int n = c.Last == null ? Environment.ProcessorCount : Math.Max(1, c.Last.Sys.Cores.Length);
@@ -203,10 +204,10 @@ namespace HallowTasks
             if (legend != null)
             {
                 var lg = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-                foreach (var l in legend) { var sw = new Border { Width = 10, Height = 3, Background = Ui.R(l[1]), Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center }; var t = Ui.Muted(l[0], 11); t.Margin = new Thickness(0, 0, 14, 0); lg.Children.Add(Ui.Row(sw, t)); }
+                foreach (var l in legend) { var sw = new Border { Width = 10, Height = 3, CornerRadius = new CornerRadius(1.5), Background = Ui.R(l[1]), Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center }; var t = Ui.Muted(l[0], 11); t.Margin = new Thickness(0, 0, 14, 0); lg.Children.Add(Ui.Row(sw, t)); }
                 box.Children.Add(lg);
             }
-            var card = Ui.Card(box, 14); card.Margin = new Thickness(0, 0, 12, 12);
+            var card = Ui.Card(box, 18); card.Margin = new Thickness(0, 0, 12, 12);
             return card;
         }
         void RefreshPerformance()
@@ -228,8 +229,8 @@ namespace HallowTasks
         {
             var sp = PageBody("Startup apps", "What starts with Windows, and how much it costs. Impact is an estimate: the RAM and CPU time it uses now, plus the time Windows measured at boot when Windows shows it to you. Disable and Enable work exactly like Task Manager's - Windows' own Startup apps switch, nothing is deleted.");
             var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-            bar.Children.Add(Ui.Btn(c.StartupReading ? "Loading..." : "Refresh", () => c.RefreshStartup()));
-            bar.Children.Add(Ui.Btn("Open Startup apps", () => c.OpenWindowsStartup(), false, "Windows' own Startup apps page (Settings) - for entries that are for all users (they need admin)."));
+            bar.Children.Add(Ui.Ghost(c.StartupReading ? "Loading..." : "Refresh", () => c.RefreshStartup()));
+            bar.Children.Add(Ui.Ghost("Open Startup apps", () => c.OpenWindowsStartup(), "Windows' own Startup apps page (Settings) - for entries that are for all users (they need admin)."));
             sp.Children.Add(bar);
             if (c.StartupItems == null) { sp.Children.Add(Ui.Muted("Reading the startup entries...", 12.5)); return Scroll(sp); }
             var table = new StackPanel();
@@ -241,8 +242,8 @@ namespace HallowTasks
             foreach (var it in c.StartupItems)
             {
                 var item = it; i++;
-                var row = StartGrid(); row.MinHeight = 34;
-                var bg = new Border { Background = i % 2 == 0 ? Ui.R("RowChild") : Ui.R("Heat0"), BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
+                var row = StartGrid(); row.MinHeight = 40;
+                var bg = Ui.ListRow(row);
                 var nm = Ui.T(it.Name, 12.5, true); nm.TextTrimming = TextTrimming.CharacterEllipsis; nm.TextWrapping = TextWrapping.NoWrap; nm.VerticalAlignment = VerticalAlignment.Center; nm.Margin = new Thickness(6, 0, 6, 0); nm.ToolTip = it.Name; row.Children.Add(nm);
                 var imp = Ui.Pill(it.Impact, it.Impact == "High" ? "Red" : it.Impact == "Medium" ? "Amber" : it.Impact == "Low" ? "Green" : "Lilac", it.Impact == "High" ? "RedBg" : it.Impact == "Medium" ? "AmberBg" : it.Impact == "Low" ? "GreenBg" : "LilacBg");
                 imp.HorizontalAlignment = HorizontalAlignment.Left; imp.VerticalAlignment = VerticalAlignment.Center; imp.Margin = new Thickness(6, 0, 0, 0); if (it.Why.Length > 0) imp.ToolTip = it.Why; Grid.SetColumn(imp, 1); row.Children.Add(imp);
@@ -267,7 +268,7 @@ namespace HallowTasks
             }
             if (c.StartupItems.Count == 0) table.Children.Add(Ui.Muted("Nothing starts with Windows from the Run keys, the Startup folders or your sign-in tasks.", 12.5));
             sp.Children.Add(Ui.Card(table, 12));
-            sp.Children.Add(Ui.Muted("Yours (Registry / Startup folder \"you\"): Disable and Enable here. All users: shown here, switched on Windows' Startup apps page (admin). Scheduled tasks: Windows' Task Scheduler. Impact and boot times are read-only.", 11.5, 0));
+            var foot = Ui.Muted("Yours (Registry / Startup folder \"you\"): Disable and Enable here. All users: shown here, switched on Windows' Startup apps page (admin). Scheduled tasks: Windows' Task Scheduler. Impact and boot times are read-only.", 11.5, 0); foot.Margin = new Thickness(4, 10, 0, 0); sp.Children.Add(foot);
             // 1.1-1.3 moved entries to a backup key: they can still be put back
             if (c.Disabled.Count > 0)
             {
@@ -277,7 +278,7 @@ namespace HallowTasks
                 foreach (var d in c.Disabled)
                 {
                     var dd = d; var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-                    var rb = Ui.Btn("Restore", () => { var e = c.RestoreStartup(dd); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(dd.Name + " starts with Windows again."); }); rb.Padding = new Thickness(8, 3, 8, 3); rb.Margin = new Thickness(0);
+                    var rb = Ui.Ghost("Restore", () => { var e = c.RestoreStartup(dd); if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(dd.Name + " starts with Windows again."); }); rb.Padding = new Thickness(8, 3, 8, 3); rb.Margin = new Thickness(0);
                     DockPanel.SetDock(rb, Dock.Right); row.Children.Add(rb);
                     DateTime when; var w = DateTime.TryParse(d.When, out when) ? "  ·  disabled " + when.ToString("d MMM HH:mm") : "";
                     var t = new StackPanel(); t.Children.Add(Ui.T(d.Name, 12.5, true)); var dc = Ui.Muted(d.Data + w, 11); dc.TextTrimming = TextTrimming.CharacterEllipsis; dc.TextWrapping = TextWrapping.NoWrap; t.Children.Add(dc); row.Children.Add(t);
@@ -297,7 +298,7 @@ namespace HallowTasks
         // ================= Settings
         FrameworkElement SettingsPage()
         {
-            var sp = PageBody("Settings", null);
+            var sp = PageBody("Settings", null); sp.MaxWidth = 1000; sp.HorizontalAlignment = HorizontalAlignment.Left;
             var a = new StackPanel();
             a.Children.Add(Ui.Caps("Hallow Tasks", 11));
             a.Children.Add(Ui.Switch("Start with Windows (in the tray - quiet: only History's sample every 5 s, if that's on)", c.StartsWithWindows(), on => c.SetStartWithWindows(on)));
@@ -320,11 +321,11 @@ namespace HallowTasks
             g.Children.Add(Ui.Muted("\"What's slowing my game\" knows " + string.Join(", ", Known.Games.Select(x => x + ".exe")) + " and what Hallow Hub says you're playing. Add more exe names (comma between them):", 12, 6));
             var row = new DockPanel();
             var box = Ui.Field(string.Join(", ", c.S.ExtraGames));
-            var save = Ui.Btn("Save", () => { c.SetExtraGames(box.Text); Say("Saved " + c.S.ExtraGames.Count + " more game" + (c.S.ExtraGames.Count == 1 ? "" : "s") + "."); }, true);
+            var save = Ui.Btn("Save", () => { c.SetExtraGames(box.Text); Say("Saved " + c.S.ExtraGames.Count + " more game" + (c.S.ExtraGames.Count == 1 ? "" : "s") + "."); });
             save.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(save, Dock.Right); row.Children.Add(save); row.Children.Add(box);
             g.Children.Add(row);
             // 1.5: closing is instant by default
-            var ch = Ui.T("When closing a game", 12.5, true, null, 0); ch.Margin = new Thickness(0, 12, 0, 0); g.Children.Add(ch);
+            var ch = Ui.T("When closing a game", 13, true, null, 0); ch.Margin = new Thickness(0, 16, 0, 0); g.Children.Add(ch);
             var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 6) };
             foreach (var o in new[] { new object[] { false, "End it right away (default)" }, new object[] { true, "Ask it to close first" } })
             {
@@ -339,7 +340,7 @@ namespace HallowTasks
             g.Children.Add(Ui.Muted("Not responding apps are always ended right away after the confirm - they can't answer a close request anyway.", 11.5, 8));
             g.Children.Add(Ui.Muted("Never touched by itself: the game (it only closes when you use Close game…" + (c.S.CloseNoConfirm ? "" : " and confirm") + "). Never touched at all: anti-cheat - " + string.Join(", ", new[] { "SGuard", "ACE", "EasyAntiCheat", "BattlEye (BEService)", "Vanguard (vgc)", "FACEIT", "nProtect", "XIGNCODE", "PunkBuster" }) + " and similar.", 11.5, 0));
             var gc = Ui.Card(g); gc.Margin = new Thickness(0, 12, 0, 0); sp.Children.Add(gc);
-            var b = Ui.Row(Ui.Btn("Check for updates", () => c.CheckForUpdate(true)), Ui.Btn("Open data folder", () => { if (Snap.On) return; try { Directory.CreateDirectory(TaskSettings.Dir); System.Diagnostics.Process.Start("explorer.exe", "\"" + TaskSettings.Dir + "\""); } catch { } }));
+            var b = Ui.Row(Ui.Ghost("Check for updates", () => c.CheckForUpdate(true)), Ui.Ghost("Open data folder", () => { if (Snap.On) return; try { Directory.CreateDirectory(TaskSettings.Dir); System.Diagnostics.Process.Start("explorer.exe", "\"" + TaskSettings.Dir + "\""); } catch { } }));
             b.Margin = new Thickness(0, 12, 0, 12); sp.Children.Add(b);
             sp.Children.Add(Ui.Muted("Hallow Tasks " + Program.Version + " - no admin needed for normal use. It samples once a second while this window is open, and every 5 s in the tray for History (Settings above). Per-process network bytes need admin (Windows only gives them to ETW): \"Precise network\" asks Windows (UAC) each time you switch it on; otherwise the Network column counts each app's connections. CPU temperature needs a kernel driver, so it isn't shown. Nothing is sent anywhere - Search online opens your browser only when you click it.", 11.5, 6));
             sp.Children.Add(Ui.Muted("Icons: Font Awesome Free (CC BY 4.0).", 11, 0));
