@@ -443,7 +443,7 @@ namespace HallowTasks
             var aff = Ui.Ghost("Affinity...", () => AffinitySelected()); aff.IsEnabled = why == null; add(aff);
             bool ecoOn = p != null ? (c.EcoOn(p) || c.Ctl.GetEfficiency(p.Pid) == true) : (c.EcoOn(g) || (x != null && c.Ctl.GetEfficiency(x.Pid) == true));
             var eco = Ui.Ghost(ecoOn ? "Efficiency off" : "Efficiency mode", () => EfficiencySelected(!ecoOn), EcoKeeper.What); eco.IsEnabled = why == null; if (why != null) { eco.ToolTip = why; ToolTipService.SetShowOnDisabled(eco, true); } add(eco);
-            var more = Ui.Ghost("More", null, "More: Open file location, Search online, Scan with Defender, Copy details"); more.Tag = "icon"; more.Width = 34; more.Padding = new Thickness(0); more.Height = 30;
+            var more = Ui.Ghost("More", null, "More: Open file location, Search online, Scan for threats, Copy details"); more.Tag = "icon"; more.Width = 34; more.Padding = new Thickness(0); more.Height = 30;
             more.Click += (s, e) => { var m = MoreMenu(g, p, x); m.PlacementTarget = more; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
             add(more);
             DockPanel.SetDock(btns, Dock.Right); dock.Children.Add(btns); dock.Children.Add(left);
@@ -536,7 +536,7 @@ namespace HallowTasks
             Action<string, string, Action, bool, string> item = (label, icon, act, on, tip) => { var mi = new MenuItem { Header = label, IsEnabled = on, Icon = Icons.Make(icon, 13, Ui.R("Text")), ToolTip = tip }; mi.Click += (s, e) => act(); m.Items.Add(mi); };
             item("Open file location", "folder-open", () => Done(c.OpenLocation(x == null ? null : x.Path), null), x != null && x.Path != null, null);
             item("Search online", "globe", () => { if (x != null) { c.SearchOnline(x); Say("Opened a web search for " + x.Name + " in your browser."); } }, x != null, "Opens your browser with a web search for " + (x == null ? "it" : x.Name) + " - only when you click.");
-            item(c.Scanning ? "Scanning..." : "Scan with Defender", "shield-halved", () => { Say("Scanning " + x.Name + " with Microsoft Defender..."); c.Scan(x.Path, msg => Dialogs.Info(this, "Scan with Defender", msg)); }, x != null && x.Path != null && !c.Scanning, "Microsoft Defender checks the program's file (through Hallow Guard when it offers that, otherwise Defender's own scanner).");
+            item(c.Scanning ? "Scanning..." : "Scan for threats", "shield-halved", () => { Say("Scanning " + x.Name + " for threats..."); c.Scan(x.Path, msg => Dialogs.Info(this, "Scan for threats", msg)); }, x != null && x.Path != null && !c.Scanning, "Windows' built-in protection checks the program's file (through Hallow Guard when it offers that, otherwise the scan engine directly).");
             item("Copy details", "copy", () => { c.CopyDetails(g, p); Say("Copied the details."); }, true, null);
             return m;
         }
@@ -558,7 +558,7 @@ namespace HallowTasks
             m.Items.Add(new Separator());
             item("Open file location", "folder-open", () => Done(c.OpenLocation(x == null ? null : x.Path), null), x != null && x.Path != null);
             item("Search online", "globe", () => { c.SearchOnline(x); Say("Opened a web search for " + x.Name + " in your browser."); }, x != null);
-            item("Scan with Defender", "shield-halved", () => c.Scan(x.Path, msg => Dialogs.Info(this, "Scan with Defender", msg)), x != null && x.Path != null && !c.Scanning);
+            item("Scan for threats", "shield-halved", () => c.Scan(x.Path, msg => Dialogs.Info(this, "Scan for threats", msg)), x != null && x.Path != null && !c.Scanning);
             item("Copy details", "copy", () => { c.CopyDetails(g, p); Say("Copied the details."); }, true);
             if (p == null && g.Members.Count > 1) { m.Items.Add(new Separator()); item(expanded.Contains(g.Key) ? "Hide its processes" : "Show its processes", "list-check", () => { if (!expanded.Remove(g.Key)) expanded.Add(g.Key); RefreshProcesses(); }, true); }
             return m;

@@ -342,8 +342,18 @@ namespace HallowTasks
             var gc = Ui.Card(g); gc.Margin = new Thickness(0, 12, 0, 0); sp.Children.Add(gc);
             var b = Ui.Row(Ui.Ghost("Check for updates", () => c.CheckForUpdate(true)), Ui.Ghost("Open data folder", () => { if (Snap.On) return; try { Directory.CreateDirectory(TaskSettings.Dir); System.Diagnostics.Process.Start("explorer.exe", "\"" + TaskSettings.Dir + "\""); } catch { } }));
             b.Margin = new Thickness(0, 12, 0, 12); sp.Children.Add(b);
-            sp.Children.Add(Ui.Muted("Hallow Tasks " + Program.Version + " - no admin needed for normal use. It samples once a second while this window is open, and every 5 s in the tray for History (Settings above). Per-process network bytes need admin (Windows only gives them to ETW): \"Precise network\" asks Windows (UAC) each time you switch it on; otherwise the Network column counts each app's connections. CPU temperature needs a kernel driver, so it isn't shown. Nothing is sent anywhere - Search online opens your browser only when you click it.", 11.5, 6));
-            sp.Children.Add(Ui.Muted("Icons: Font Awesome Free (CC BY 4.0).", 11, 0));
+            // 1.6.1: About - the one place that names what Hallow Tasks is built on (everyday screens use Hallow's own words)
+            var ab = new StackPanel();
+            ab.Children.Add(Ui.Caps("About Hallow Tasks " + Program.Version, 11));
+            ab.Children.Add(Ui.Muted("No admin needed for normal use. It samples once a second while this window is open, and every 5 s in the tray for History (Settings above). Per-process network bytes need admin (Windows only gives them to ETW): \"Precise network\" asks Windows (UAC) each time you switch it on; otherwise the Network column counts each app's connections. CPU temperature needs a kernel driver, so it isn't shown. Nothing is sent anywhere - Search online opens your browser only when you click it.", 11.5, 10));
+            ab.Children.Add(Ui.T("What powers Hallow Tasks", 12.5, true, null, 4));
+            foreach (var part in new[] {
+                "Windows' own performance counters, process and service lists, and ETW (Precise network only) - what the pages show",
+                "Microsoft Defender Antivirus (part of Windows) - Scan for threats, through Hallow Guard when it runs, otherwise Defender's MpCmdRun.exe",
+                "GitHub releases - Check for updates (asks before it installs, and checks the download)",
+                "Font Awesome Free - icons (CC BY 4.0)" })
+                ab.Children.Add(Ui.Muted("•  " + part, 11.5, 3));
+            sp.Children.Add(Ui.Card(ab));
             return Scroll(sp);
         }
     }

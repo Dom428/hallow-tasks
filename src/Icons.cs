@@ -19,7 +19,7 @@ namespace HallowTasks
         // exact label -> icon
         static readonly Dictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             { "End task", "circle-xmark" }, { "End process tree", "skull-crossbones" }, { "Priority...", "sliders" }, { "Affinity...", "microchip" }, { "Cancel", "xmark" },
-            { "Open file location", "folder-open" }, { "Search online", "globe" }, { "Scan with Defender", "shield-halved" }, { "Copy details", "copy" }, { "Scanning...", "shield-halved" },
+            { "Open file location", "folder-open" }, { "Search online", "globe" }, { "Scan for threats", "shield-halved" }, { "Copy details", "copy" }, { "Scanning...", "shield-halved" },
             { "Below normal", "arrow-down" }, { "Idle", "feather" }, { "Restore", "rotate-left" }, { "Disable", "ban" }, { "Refresh", "arrows-rotate" }, { "Loading...", "arrows-rotate" },
             { "Open Startup apps", "gear" }, { "Check for updates", "arrows-rotate" }, { "Open data folder", "folder-open" }, { "Show details", "eye" }, { "Open folder", "folder-open" }, { "OK", "check" },
             { "Set", "check" }, { "Save", "check" }, { "Update", "download" }, { "Settings", "gear" }, { "More", "ellipsis" }, { "Close game…", "power-off" }, { "Close (not responding)…", "triangle-exclamation" },

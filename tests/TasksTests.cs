@@ -268,7 +268,7 @@ namespace HallowTasks.Tests
             File.WriteAllText(Path.Combine(hd, "status.json"), "{broken"); Ok(HubStatus.Playing(hd).Count == 0, "a broken file: nothing");
             Ok(DefenderScan.Args(@"C:\a b\x.exe") == "-Scan -ScanType 3 -File \"C:\\a b\\x.exe\" -DisableRemediation", "Defender scan arguments: one file, never removes anything by itself");
             bool threw = false; try { DefenderScan.Args("C:\\a\"b"); } catch { threw = true; } Ok(threw, "a path with a quote is refused");
-            Ok(DefenderScan.Verdict(0, "Scan starting...\nScan finished.") == "Microsoft Defender found nothing in it.", "verdict: clean");
+            Ok(DefenderScan.Verdict(0, "Scan starting...\nScan finished.") == "The scan found nothing in it.", "verdict: clean");
             Ok(DefenderScan.Verdict(2, "Threat                  : HackTool:Win32/Keygen\n").Contains("HackTool:Win32/Keygen"), "verdict: the threat's name");
             Ok(Controller.SearchUrl(new ProcInfo { Name = "updsvc.exe" }).StartsWith("https://www.bing.com/search?q=%22updsvc.exe%22"), "Search online: a web search for the name (opened only when clicked)");
             var d = Controller.Details(null, P(3000, 1000, "Discord.exe", @"C:\D\Discord.exe", 1.5, 200));

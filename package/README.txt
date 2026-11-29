@@ -55,6 +55,10 @@ GOOD TO KNOW
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
 
+WHAT'S NEW IN 1.6.1
+- Cleaner wording: Hallow's own names on everyday screens; the parts that power it are
+  listed under Settings > About
+
 WHAT'S NEW IN 1.6
 - A cleaner, calmer look matching Hallow Hub: the pages are text tabs along the top (Settings
   is the gear on the right), with quiet buttons and filter chips, borderless cards, a calmer

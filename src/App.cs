@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyFileVersion("1.6.1.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.6";
+        public const string Version = "1.6.1";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -1063,13 +1063,13 @@ namespace HallowTasks
         public static string Verdict(int exit, string output)
         {
             var names = System.Text.RegularExpressions.Regex.Matches(output ?? "", @"Threat\s*:\s*(.+)").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value.Trim()).Distinct().ToList();
-            if (exit == 2 || names.Count > 0) return "Microsoft Defender found something: " + (names.Count > 0 ? string.Join(", ", names) : "a threat") + ". Open Windows Security (or Hallow Guard) to deal with it.";
-            if (exit == 0) return "Microsoft Defender found nothing in it.";
-            return "Microsoft Defender couldn't scan it (code " + exit + ").";
+            if (exit == 2 || names.Count > 0) return "The scan found something: " + (names.Count > 0 ? string.Join(", ", names) : "a threat") + ". Open Windows Security (or Hallow Guard) to deal with it.";
+            if (exit == 0) return "The scan found nothing in it.";
+            return "Couldn't scan it. Details: the scan engine stopped with code " + exit + ".";
         }
         public static string Run(string file)
         {
-            var exe = Find(); if (exe == null) return "Microsoft Defender's scanner wasn't found on this PC.";
+            var exe = Find(); if (exe == null) return "The scan engine wasn't found on this PC. Details: Microsoft Defender's MpCmdRun.exe is missing.";
             try
             {
                 var psi = new ProcessStartInfo(exe, Args(file)) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
