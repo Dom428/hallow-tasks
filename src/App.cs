@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.6.1.0")]
-[assembly: AssemblyFileVersion("1.6.1.0")]
+[assembly: AssemblyVersion("1.6.2.0")]
+[assembly: AssemblyFileVersion("1.6.2.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.6.1";
+        public const string Version = "1.6.2";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -765,15 +765,15 @@ namespace HallowTasks
                     S.LastUpdateCheck = DateTime.Now.ToString("o"); S.Save();
                     if (r == null) { if (manual) Say("Couldn't reach GitHub - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Say("You have the newest version (v" + Program.Version + ")."); return; }
-                    pending = r; if (main != null) main.ShowUpdate("Update to v" + r.Version.ToString(r.Version.Build > 0 ? 3 : 2));
-                    Say("Hallow Tasks v" + r.Version.ToString(2) + " is out - click Update at the top.");
+                    pending = r; if (main != null) main.ShowUpdate("Update to v" + Updater.Ver(r.Version));
+                    Say("Hallow Tasks v" + Updater.Ver(r.Version) + " is out - click Update at the top.");
                 }));
             }) { IsBackground = true }.Start();
         }
         public void InstallUpdate()
         {
             if (pending == null) return;
-            if (!Dialogs.Confirm(main, "Install Hallow Tasks v" + pending.Version.ToString(2) + "?", "It downloads from GitHub, checks the file and puts the new version in place. Your settings stay." + (Keeper.Lowered.Count > 0 ? " Apps you lowered go back to normal first." : ""), "Update", false)) return;
+            if (!Dialogs.Confirm(main, "Install Hallow Tasks v" + Updater.Ver(pending.Version) + "?", "It downloads from GitHub, checks the file and puts the new version in place. Your settings stay." + (Keeper.Lowered.Count > 0 ? " Apps you lowered go back to normal first." : ""), "Update", false)) return;
             var r = pending; Say("Updating...");
             if (Keeper.Lowered.Count > 0) Keeper.RestoreAll();
             if (Boost.Active) Boost.Restore(false);

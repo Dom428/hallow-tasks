@@ -31,6 +31,7 @@ namespace HallowTasks.Tests
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\HallowTasks")) if (k != null && k.SubKeyCount == 0 && k.ValueCount == 0) { k.Close(); Registry.CurrentUser.DeleteSubKey(@"Software\HallowTasks", false); } } catch { }
             try { if (Directory.Exists(Dir)) Directory.Delete(Dir, true); } catch { }
+            Ok(Updater.Ver(new Version(1, 4)) == "1.4" && Updater.Ver(new Version(1, 4, 1)) == "1.4.1" && Updater.Ver(new Version(1, 4, 0)) == "1.4", "1.6.2: update prompts show the full version number (1.4 -> 1.4, 1.4.1 -> 1.4.1, 1.4.0 -> 1.4)");
             Console.WriteLine(pass + " passed, " + fail + " failed");
             return fail == 0 ? 0 : 1;
         }

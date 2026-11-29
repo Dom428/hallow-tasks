@@ -12,6 +12,7 @@ does it, and **Game boost** - free up the PC before or while you play, with ever
 1.6: **a cleaner, calmer look matching Hallow Hub** - the pages as text tabs on top, quiet buttons and filter chips, borderless
 cards, hover rows and slim scroll bars, in light and dark mode.
 1.6.1: Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About.
+1.6.2: Update prompts show the full version number (e.g. v1.4.1).
 
 ![Processes grouped by app, sorted by Impact (made-up data)](docs/processes.png)
 
