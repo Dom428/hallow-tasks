@@ -55,6 +55,11 @@ GOOD TO KNOW
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
 
+WHAT'S NEW IN 1.7
+- Tasks on the phone (with Hallow Remote 1.29 and Hallow Remote for Android 1.6): see what's slowing your
+  PC, close an app that is Not responding, and start or stop Game boost with your Boost profile - from
+  the phone. Hallow Tasks checks every one again here: never Windows, your game or anti-cheat.
+
 WHAT'S NEW IN 1.6.2
 - Update prompts show the full version number (e.g. v1.4.1).
 

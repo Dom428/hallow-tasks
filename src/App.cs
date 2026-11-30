@@ -5,6 +5,7 @@
 // game only closes through "Close game..." (v1.3: ask nicely, then Force close if you confirm). Anti-cheat: never.
 // 1.4: "Not responding" apps (tag + Close with the same safe flow), Startup apps switched Task Manager's way (StartupApproved), and
 // Game boost (lower / Efficiency / close what's using the PC before or while you play, all put back after the game).
+// 1.7: Tasks on the phone through Hallow Remote 1.29 - the pipe's "top", "close-hung", "boost-start" and "boost-stop" (Phone.cs).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -22,14 +23,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.6.2.0")]
-[assembly: AssemblyFileVersion("1.6.2.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.6.2";
+        public const string Version = "1.7";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -160,7 +161,7 @@ namespace HallowTasks
         }
     }
     // the app: tray icon, family pipe, sampling, the game watch, actions, updates
-    public class Controller
+    public partial class Controller
     {
         public readonly TaskSettings S = TaskSettings.Load();
         public readonly bool SnapMode; public bool RealSnap { get { return SnapMode && sampler is WindowsSampler; } }
@@ -894,6 +895,11 @@ namespace HallowTasks
                 case "menu": return OnUi(() => "ok " + Family.Json(new Dictionary<string, object> { { "app", "Tasks" }, { "items", MenuItems() } }));
                 case "invoke": return OnUi(() => Invoke(arg));
                 case "quit": new Thread(() => { Thread.Sleep(300); ui.BeginInvoke(new Action(Quit)); }) { IsBackground = true }.Start(); return "ok";
+                // 1.7: Tasks on the phone (Hallow Remote 1.29) - the window's own rules, checked again here (Phone.cs)
+                case "top": return PhoneTop();
+                case "close-hung": return PhoneCloseHung(arg);
+                case "boost-start": return PhoneBoost(true);
+                case "boost-stop": return PhoneBoost(false);
             }
             if (TaskSettings.TestDir != null && cmd.StartsWith("test-")) return OnUi(() => TestCommand(cmd, arg));
             return "error unknown command";
@@ -968,6 +974,18 @@ namespace HallowTasks
                         var e = EndGroup(g); return e == null ? "ok" : "error " + e;
                     }
                 case "test-calls": return "ok " + Family.Json(fc.Calls);
+                // 1.7: a made-up Notepad that is Not responding, what the fake closer was asked / refuses, and a Boost profile ("exe:action[:reopen],...")
+                case "test-hung":   // on / off (Notepad), or "+<exe>" for one more
+                    {
+                        var fs = sampler as FakeSampler;
+                        if (fs != null) { if (arg.StartsWith("+")) fs.HungAlso.Add(arg.Substring(1)); else { fs.HungDemo = arg == "on"; if (arg == "off") fs.HungAlso.Clear(); } }
+                        SampleNow(); return "ok " + Last.Procs.Count(p => p.Hung);
+                    }
+                case "test-closer": return "ok " + Family.Json(((FakeGameCloser)Closer).Calls);
+                case "test-closer-deny": ((FakeGameCloser)Closer).Denied.Add(int.Parse(arg)); return "ok";
+                case "test-boostprofile":
+                    S.BoostProfile = arg.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).Select(x => new BoostItem { Exe = x[0], Action = x[1], Reopen = x.Length > 2 && x[2] == "reopen" }).ToList();
+                    return "ok " + S.BoostProfile.Count;
                 case "test-prio": { Prio pr; return fc.Prios.TryGetValue(int.Parse(arg), out pr) ? "ok " + pr : "ok Normal"; }
                 case "test-eco":
                     {
