@@ -31,8 +31,11 @@ WHAT IT DOES
   An optional 24-hour log on disk (off by default, about 1 MB at most).
 - Efficiency mode, like Windows 11 Task Manager's (EcoQoS + Idle priority), in one click from
   the game panel or the right-click menu. Never for Windows, your game or anti-cheat.
-- Services: status, startup type, PID and description. Start / stop / restart where Windows
-  lets you; otherwise "(admin)" - Windows asks you (UAC) first. Microsoft's own: leave alone.
+- Services in plain words: a friendly name and what each one does, who made it, status, startup
+  type and a recommendation (Windows needs this - leave it / Safe to set to Manual / Belongs to
+  <app> / Anti-cheat - leave it / Game launcher). Start, stop, restart or change the startup type:
+  it asks first, Windows asks for admin once, and Undo / Put everything back put it back. Windows'
+  core and security services and anti-cheat are always refused.
 - Process tree view (parent -> children) with End tree.
 - Quiet alerts while you play (off by default): a note through Hallow Hub when a background app
   takes more than X% CPU or GPU for more than N seconds - never a pop-up over the game.
@@ -54,6 +57,13 @@ GOOD TO KNOW
   network" the Network column counts each app's connections.
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
+
+WHAT'S NEW IN 1.8
+- Services in plain words: every Windows service with a friendly name, one line on what it does,
+  its publisher and a recommendation. Filters: Running, Automatic, Third-party, Can be set to Manual.
+- Start / Stop / Restart and the startup type (Automatic / delayed / Manual / Disabled) on your click:
+  it asks first, needs admin once (UAC), and every change can be undone - or Put everything back.
+- Never Windows' core or security services, anti-cheat, or a service other running services need.
 
 WHAT'S NEW IN 1.7
 - Tasks on the phone (with Hallow Remote 1.29 and Hallow Remote for Android 1.6): see what's slowing your

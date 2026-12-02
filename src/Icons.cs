@@ -25,6 +25,7 @@ namespace HallowTasks
             { "Set", "check" }, { "Save", "check" }, { "Update", "download" }, { "Settings", "gear" }, { "More", "ellipsis" }, { "Close game…", "power-off" }, { "Close (not responding)…", "triangle-exclamation" },
             { "Efficiency mode", "leaf" }, { "Efficiency off", "leaf" }, { "Efficiency", "leaf" }, { "End tree", "skull-crossbones" }, { "Start", "circle-play" }, { "Stop", "circle-stop" }, { "Restart", "arrows-rotate" },
             { "Start (admin)", "user-shield" }, { "Stop (admin)", "user-shield" }, { "Restart (admin)", "user-shield" }, { "Ask Windows", "user-shield" },
+            { "Undo", "rotate-left" }, { "Put everything back", "rotate-left" }, { "Put back", "rotate-left" },   // 1.8: Services
         };
         static readonly string[][] Prefixes = { new[] { "Update to", "download" } };
         public static string ForLabel(string label)

@@ -6,6 +6,8 @@
 // 1.4: "Not responding" apps (tag + Close with the same safe flow), Startup apps switched Task Manager's way (StartupApproved), and
 // Game boost (lower / Efficiency / close what's using the PC before or while you play, all put back after the game).
 // 1.7: Tasks on the phone through Hallow Remote 1.29 - the pipe's "top", "close-hung", "boost-start" and "boost-stop" (Phone.cs).
+// 1.8: Services in plain words - friendly names, what each does, publisher, a recommendation; start / stop / startup type on your click,
+// each asked first, one UAC prompt per change and undoable (Pages4.cs, ServiceCatalog.cs, ServiceDesk.cs). Never Windows' core or anti-cheat.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,14 +25,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.7";
+        public const string Version = "1.8";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -112,6 +114,26 @@ namespace HallowTasks
             w.Show("game"); w.Refresh(); Snap.Save(w, F("game-lowered"), 1300, 800);
             c.S.PerCore = true; w.Show("performance"); w.Refresh(); Snap.Save(w, F("performance-cores"), 1300, 800); c.S.PerCore = false;
             w.Show("services"); w.SnapServices("Steam Client Service"); w.Refresh(); Snap.Save(w, F("services-selected"), 1300, 800); w.SnapServices(null);
+            // 1.8: Services in plain words - a safe-to-Manual one selected, refused ones (Windows core, anti-cheat, needed by running
+            // services), the "Can be set to Manual" filter, a change with Undo (the made-up controller - nothing real), narrow too
+            foreach (var sv in new[] { new[] { "DiagTrack", "services-manual" }, new[] { "RpcSs", "services-core" }, new[] { "vgc", "services-anticheat" }, new[] { "Razer Synapse Service", "services-dependents" } })
+            { w.SnapServices(sv[0]); w.Show("services"); w.Refresh(); Snap.Save(w, F(sv[1]), 1300, 800); }
+            w.SnapServices(null, "Can be set to Manual"); w.Show("services"); Snap.Save(w, F("services-filter-manual"), 1300, 800);
+            c.Desk.Do("LGHUBUpdaterService", "type", "manual"); c.Desk.Do("Steam Client Service", "start", null); c.Desk.Do("MozillaMaintenance", "type", "disabled"); c.Desk.Do("MozillaMaintenance", "type", "manual"); c.RefreshServices();
+            w.SnapServices("LGHUBUpdaterService", "All", true); w.Show("services"); Snap.Save(w, F("services-changes"), 1300, 800);
+            w.Fit(1000);
+            w.SnapServices("DiagTrack"); w.Show("services"); Snap.Save(w, F("services-manual-narrow"), 1000, 600);
+            w.SnapServices("Razer Synapse Service"); w.Show("services"); Snap.Save(w, F("services-dependents-narrow"), 1000, 600);
+            w.SnapServices(null, "All", true); w.Show("services"); Snap.Save(w, F("services-changes-narrow"), 1000, 600);
+            w.Fit(1300); w.SnapServices(null);
+            var dsv = c.ServiceList.FirstOrDefault(x => x.Name == "DiagTrack");
+            if (dsv != null)
+            {
+                var cw = MainWindow.SvcConfirm(dsv, "type", "manual", true); Snap.Save(Dialogs.ConfirmWindow(cw[0], cw[1], cw[2], cw[3] == "1", null), F("dialog-service-type"), 460, 0);
+                cw = MainWindow.SvcConfirm(dsv, "type", "disabled", true); Snap.Save(Dialogs.ConfirmWindow(cw[0], cw[1], cw[2], cw[3] == "1", null), F("dialog-service-disable"), 460, 0);
+            }
+            Snap.Save(Dialogs.ConfirmWindow("Put everything back?", MainWindow.PutBackText(c.Desk.Active), "Put everything back", false, null), F("dialog-service-putback"), 460, 0);
+            Snap.Save(Dialogs.InfoWindow("Nothing changed", ServiceGuard.Hard(c.ServiceList.First(x => x.Name == "Razer Synapse Service")), null), F("dialog-service-refused"), 460, 0);
             // no game running
             c.SnapGame(false); for (int i = 0; i < 3; i++) c.SampleNow(); w.Show("game"); w.Refresh(); Snap.Save(w, F("game-none"), 1300, 800);
             // the dialogs
@@ -119,7 +141,7 @@ namespace HallowTasks
             Snap.Save(Dialogs.PriorityWindow("Discord.exe", Prio.Normal, null), F("dialog-priority"), 420, 0);
             Snap.Save(Dialogs.AffinityWindow("obs64.exe", 16, 0xFFFF, null), F("dialog-affinity"), 460, 0);
             Snap.Save(Dialogs.InfoWindow("Hallow Tasks", Safety.WhyNot(new ProcInfo { Name = "SGuard64.exe", Pid = 5044 }, null, null, @"C:\Windows", 1), null), F("dialog-refused"), 460, 0);
-            Snap.Save(Dialogs.ConfirmWindow("Stop Print Spooler?", "This needs admin: Windows will ask you first (UAC). Programs that use it may stop working until it runs again.", "Stop (admin)", false, null), F("dialog-service-admin"), 460, 0);
+            { var sp = c.ServiceList.FirstOrDefault(x => x.Name == "Spooler"); if (sp != null) { var cw = MainWindow.SvcConfirm(sp, "stop", null, true); Snap.Save(Dialogs.ConfirmWindow(cw[0], cw[1], cw[2], cw[3] == "1", null), F("dialog-service-admin"), 460, 0); } }
             Snap.Save(CrashNotice.Make(Path.Combine(dir, "example.txt")), F("crash"), 440, 0);
             // v1.3 "Close game..." (made-up processes and a fake process layer): the confirm, the countdown, Force close, Windows refusing
             c.SnapGame(true); for (int i = 0; i < 2; i++) c.SampleNow();
@@ -197,6 +219,7 @@ namespace HallowTasks
             Closer = fake ? (IGameCloser)new FakeGameCloser() : new WindowsGameCloser();
             Keeper = new PriorityKeeper(Ctl); Eco = new EcoKeeper(Ctl);
             Services = fake ? (IServiceSource)new FakeServices() : new WindowsServices();
+            Desk = new ServiceDesk(Services, snapMode ? null : Path.Combine(TaskSettings.Dir, "service-changes.json"), ElevateService, Log) { AllowMicrosoft = () => S.ControlMicrosoftServices };
             Store = TaskSettings.TestDir != null || snapMode ? StartupStore.ForTest(@"Software\HallowTasks\Test-" + (TaskSettings.TestDir == null ? "snap" : Path.GetFileName(TaskSettings.TestDir.TrimEnd('\\')))) : StartupStore.Real();
             // 1.4: the test copy reads (and switches) a fake registry root and temp folders - never the real startup entries
             startupSrc = fake ? (IStartupSource)new FakeStartup() : new WindowsStartup(TaskSettings.TestDir != null ? StartupPaths.ForTest(Store.RunPath.Substring(0, Store.RunPath.Length - 4), Path.Combine(TaskSettings.Dir, "startup-test")) : StartupPaths.Real());
@@ -505,53 +528,54 @@ namespace HallowTasks
         public bool EcoOn(AppGroup g) { return g.Members.Any(m => Eco.On.Any(x => x.Pid == m.Pid && x.Created == m.CreateTime)); }
         public bool EcoOn(ProcInfo p) { return Eco.On.Any(x => x.Pid == p.Pid && x.Created == p.CreateTime); }
 
-        // ---------------- services
+        // ---------------- services (1.8: plain words, recommendations, startup types, Undo - ServiceCatalog.cs, ServiceDesk.cs)
         public List<ServiceInfo> ServiceList; public bool ServicesReading; public event Action ServicesChanged; public string ServiceBusy;
+        public ServiceDesk Desk;
+        public static readonly bool IsAdmin = Elevation();
+        static bool Elevation() { try { return new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); } catch { return false; } }
+        // the elevated helper (UAC) - never from the test copy, tests or --snap
+        string ElevateService(string[] parts)
+        {
+            if (TaskSettings.TestDir != null || SnapMode) return "needs admin (the test copy never asks Windows for it)";
+            return WindowsServices.Elevated(parts);
+        }
         public void RefreshServices()
         {
             if (ServicesReading) return; ServicesReading = true;
             Action work = () =>
             {
-                List<ServiceInfo> l; try { l = Services.List(); } catch { l = new List<ServiceInfo>(); }
+                List<ServiceInfo> l; try { l = Desk.Read(); } catch { l = new List<ServiceInfo>(); }
                 Action fin = () => { ServiceList = l; ServicesReading = false; var h = ServicesChanged; if (h != null) h(); };
-                if (SnapMode) fin(); else ui.BeginInvoke(fin);
+                if (SnapMode) { fin(); return; }
+                ui.BeginInvoke(fin);
+                // the publishers (signatures) after the list is shown - read once per file
+                if (ServicePublishers.Missing(l)) { try { ServicePublishers.Fill(l); } catch { } ui.BeginInvoke(new Action(() => { if (ServiceList == l) { var h = ServicesChanged; if (h != null) h(); } })); }
             };
             if (SnapMode) work(); else new Thread(() => work()) { IsBackground = true, Name = "services", Priority = ThreadPriority.BelowNormal }.Start();
         }
-        public string WhyNotService(ServiceInfo s)
+        public string WhyNotService(ServiceInfo s) { return Desk.WhyNot(s); }
+        // op = start / stop / restart / type (with type), or "undo" (id) / "putback". Checked again, done, written down for Undo.
+        public void ChangeService(string name, string op, string arg, Action<string> done)
         {
-            if (s.Microsoft && !S.ControlMicrosoftServices) return "It's one of Windows' own services - Hallow Tasks leaves those alone (Settings can change that).";
-            string exe = ""; try { exe = System.IO.Path.GetFileName((s.Program ?? "").Trim('"').Split('"')[0].Split(new[] { ".exe " }, StringSplitOptions.None)[0]); } catch { }
-            if (Known.IsAntiCheat(exe) || Known.IsAntiCheat(s.Name)) return "That's anti-cheat's service - leave it alone, games react when it's touched.";
-            return null;
-        }
-        // op = start / stop / restart. Without the rights: the elevated helper (UAC) - never in tests
-        public void ControlService(ServiceInfo s, string op, Action<string> done)
-        {
-            var why = WhyNotService(s); if (why != null) { done(why); return; }
             if (ServiceBusy != null) { done("Still working on " + ServiceBusy + "."); return; }
-            ServiceBusy = s.Display ?? s.Name; Log("service " + op + " " + s.Name);
+            ServiceBusy = op == "putback" ? "putting everything back" : name;
             Action work = () =>
             {
-                var e = ControlServiceNow(s, op);
-                Action fin = () => { ServiceBusy = null; Log("service " + op + " " + s.Name + ": " + (e ?? "ok")); done(e); RefreshServices(); };
+                string e;
+                try
+                {
+                    if (op == "undo") e = Desk.Undo(int.Parse(arg));
+                    else if (op == "putback") { int n, t; e = Desk.PutAllBack(out n, out t); }
+                    else e = Desk.Do(name, op, arg);
+                }
+                catch (Exception x) { e = x.Message; }
+                Action fin = () => { ServiceBusy = null; done(e); RefreshServices(); };
                 if (SnapMode) fin(); else ui.BeginInvoke(fin);
             };
             if (SnapMode) work(); else new Thread(() => work()) { IsBackground = true, Name = "service " + op }.Start();
         }
-
-        public string ControlServiceNow(ServiceInfo s, string op)
-        {
-            var why = WhyNotService(s); if (why != null) return why;
-            string e;
-            try { e = op == "start" ? Services.Start(s.Name) : op == "stop" ? Services.Stop(s.Name) : Services.Restart(s.Name); } catch (Exception x) { e = x.Message; }
-            if (e == "needs admin")
-            {
-                if (TaskSettings.TestDir != null || SnapMode) e = "needs admin (the test copy never asks Windows for it)";
-                else e = WindowsServices.Elevated(op, s.Name);
-            }
-            return e;
-        }
+        public void ControlService(ServiceInfo s, string op, Action<string> done) { ChangeService(s.Name, op, null, done); }
+        public string ControlServiceNow(ServiceInfo s, string op) { return Desk.Do(s.Name, op, null); }
 
         // ---------------- precise network (the elevated ETW helper; UAC every time you switch it on, stops when Tasks closes)
         public void SetPreciseNetwork(bool on, Action<string> done)
@@ -998,7 +1022,7 @@ namespace HallowTasks
                         return "ok";
                     }
                 case "test-notes": lock (Notes) return "ok " + Family.Json(Notes.Select(n => n[1]).ToList());
-                case "test-services": { var l = Services.List(); return "ok " + Family.Json(l.Select(x => x.Name + "|" + x.Status + "|" + (x.Microsoft ? "ms" : "3p") + "|" + (x.CanControl ? "ctl" : "admin")).ToList()); }
+                case "test-services": { var l = Desk.Read(); return "ok " + Family.Json(l.Select(x => x.Name + "|" + x.Status + "|" + (x.Microsoft ? "ms" : "3p") + "|" + (x.CanControl ? "ctl" : "admin")).ToList()); }
                 case "test-svc":
                     {
                         int sp2 = arg.IndexOf(' '); var op = arg.Substring(0, sp2); var name = arg.Substring(sp2 + 1);
@@ -1006,6 +1030,17 @@ namespace HallowTasks
                         var r = ControlServiceNow(s, op);
                         return r == null ? "ok " + Family.Json(((FakeServices)Services).Calls) : "error " + r;
                     }
+                // 1.8: startup types, the changes written down, Undo, Put everything back, and the reason a service is refused
+                case "test-svctype":
+                    {
+                        int sp2 = arg.IndexOf(' '); var r = Desk.Do(arg.Substring(sp2 + 1), "type", arg.Substring(0, sp2));
+                        return r == null ? "ok " + Family.Json(((FakeServices)Services).Calls) : "error " + r;
+                    }
+                case "test-svcchanges": return "ok " + Family.Json(Desk.Changes.Select(x => x.Id + "|" + x.Name + "|" + x.Op + "|" + (x.To ?? "-") + "|" + x.Before + "|" + (x.WasRunning ? "running" : "stopped") + "|" + (x.Undone ? "undone" : Desk.CanUndo(x) ? "undo" : "-")).ToList());
+                case "test-svcundo": { var r = Desk.Undo(int.Parse(arg)); return r == null ? "ok " + Family.Json(((FakeServices)Services).Calls) : "error " + r; }
+                case "test-svcputback": { int n, t; var r = Desk.PutAllBack(out n, out t); return r == null ? "ok " + n + "/" + t : "error " + n + "/" + t + " " + r; }
+                case "test-svcwhy": { var s = Desk.Read().FirstOrDefault(x => x.Name == arg); return s == null ? "error no service" : "ok " + (Desk.WhyNot(s) ?? "-") + "|" + ServiceCatalog.Badge(s).Id; }
+                case "test-svcms": S.ControlMicrosoftServices = arg == "on"; return "ok";
                 case "test-net":
                     {
                         Net.FakeOn(); Net.Feed(arg); SampleNow(); var g = Groups.FirstOrDefault(x => x.Key == "chrome");

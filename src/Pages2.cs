@@ -1,4 +1,4 @@
-﻿// Hallow Tasks 1.1 pages: History ("what spiked my PC"), Services, and the new Settings cards (Look, History and alerts, Precise
+﻿// Hallow Tasks 1.1 pages: History ("what spiked my PC"), Services (Pages4.cs since 1.8), and the new Settings cards (Look, History and alerts, Precise
 // network, Microsoft services).
 using System;
 using System.Collections.Generic;
@@ -127,111 +127,7 @@ namespace HallowTasks
             UpdateHistInfo(timeline.Points);
         }
 
-        // ================= Services
-        string svcSearch = "", svcFilter = "All", svcSel;
-        public void SnapServices(string name) { svcSel = name; }
-        FrameworkElement ServicesPage()
-        {
-            var outer = new DockPanel { Margin = new Thickness(24, 18, 24, 12) };
-            var head = new StackPanel(); DockPanel.SetDock(head, Dock.Top); outer.Children.Add(head);
-            head.Children.Add(Ui.T("Services", 22, true, null, 4));
-            var hsub = Ui.Muted("Windows services: status, startup type, PID and what they do. Start, stop or restart the ones Windows lets you; the rest say \"admin\" - Windows asks you (UAC) before anything happens. Windows' own services are marked \"leave alone\".", 12.5, 14); hsub.MaxWidth = 980; hsub.HorizontalAlignment = HorizontalAlignment.Left; head.Children.Add(hsub);
-            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var chipsRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var chipList = new List<ToggleButton>();
-            foreach (var f in new[] { "All", "Running", "Not Microsoft" })
-            {
-                var ff = f; var t = new ToggleButton { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 0), IsChecked = svcFilter == f };
-                t.Click += (s, e) => { svcFilter = ff; BuildPage(); }; chipList.Add(t); chipsRow.Children.Add(t);
-            }
-            var rf = Ui.Ghost(c.ServicesReading ? "Loading..." : "Refresh", () => c.RefreshServices()); rf.Margin = new Thickness(8, 0, 0, 0); chipsRow.Children.Add(rf);
-            DockPanel.SetDock(chipsRow, Dock.Left); bar.Children.Add(chipsRow);
-            var sbox = new Grid { Width = 240, HorizontalAlignment = HorizontalAlignment.Right };
-            var field = Ui.Field(svcSearch, 240); field.ToolTip = "Search by name, description or PID"; field.Padding = new Thickness(32, 0, 10, 0);
-            var si = Icons.Make("magnifying-glass", 12, Ui.R("Muted")); si.HorizontalAlignment = HorizontalAlignment.Left; si.Margin = new Thickness(12, 0, 0, 0); si.IsHitTestVisible = false;
-            var hint = Ui.Muted("Search services", 12.5); hint.Margin = new Thickness(33, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false; hint.Visibility = svcSearch.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            sbox.Children.Add(field); sbox.Children.Add(si); sbox.Children.Add(hint); bar.Children.Add(sbox);
-            DockPanel.SetDock(bar, Dock.Top); outer.Children.Add(bar);
-
-            var table = new StackPanel();
-            var hdr = SvcGrid();
-            Action<int, string, HorizontalAlignment> h = (col, t, al) => { var tb = Ui.Muted(t, 11); tb.HorizontalAlignment = al; tb.Margin = new Thickness(6, 0, 6, 6); Grid.SetColumn(tb, col); hdr.Children.Add(tb); };
-            h(0, "Name", HorizontalAlignment.Left); h(1, "Status", HorizontalAlignment.Left); h(2, "Startup", HorizontalAlignment.Left); h(3, "PID", HorizontalAlignment.Right); h(4, "Description", HorizontalAlignment.Left); h(5, "", HorizontalAlignment.Left);
-            var hwrap = new Border { Child = hdr, Margin = new Thickness(10, 12, 20, 2) };
-            var rowsPanel = new StackPanel { Margin = new Thickness(10, 0, 10, 10) };
-            var card = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10) };
-            var cd = new DockPanel(); DockPanel.SetDock(hwrap, Dock.Top); cd.Children.Add(hwrap);
-            cd.Children.Add(Scroll(rowsPanel)); card.Child = cd; outer.Children.Add(card);
-            Action fill = () => FillServices(rowsPanel);
-            field.TextChanged += (s, e) => { svcSearch = field.Text; hint.Visibility = svcSearch.Length == 0 ? Visibility.Visible : Visibility.Collapsed; fill(); };
-            fill();
-            return outer;
-        }
-        static Grid SvcGrid()
-        {
-            var g = new Grid();
-            foreach (var w in new[] { -1.1, 82, 150, 64, -1, 250 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(-w, GridUnitType.Star) : new GridLength(w) });
-            return g;
-        }
-        void FillServices(StackPanel panel)
-        {
-            panel.Children.Clear();
-            if (c.ServiceList == null) { panel.Children.Add(Ui.Muted("Reading the services...", 12.5)); return; }
-            var q = svcSearch.Trim();
-            var list = c.ServiceList.Where(s => (svcFilter != "Running" || s.Running) && (svcFilter != "Not Microsoft" || !s.Microsoft) &&
-                (q.Length == 0 || (s.Display ?? "").IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0 || s.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0 || (s.Description ?? "").IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0 || s.Pid.ToString() == q)).ToList();
-            int i = 0;
-            foreach (var s in list)
-            {
-                var sv = s; i++;
-                var row = SvcGrid(); row.MinHeight = 42;
-                bool sel = svcSel == s.Name;
-                var bg = Ui.ListRow(row, sel);
-                bg.MouseLeftButtonDown += (o, e) => { svcSel = sv.Name; FillServices(panel); };
-                var nm = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 3, 6, 3) };
-                var t1 = Ui.T(s.Display ?? s.Name, 12.5, true); t1.TextWrapping = TextWrapping.NoWrap; t1.TextTrimming = TextTrimming.CharacterEllipsis; nm.Children.Add(t1);
-                var t2 = Ui.Muted(s.Name, 11); t2.TextWrapping = TextWrapping.NoWrap; t2.TextTrimming = TextTrimming.CharacterEllipsis; nm.Children.Add(t2);
-                row.Children.Add(nm);
-                var st = Ui.T(s.Status, 12, s.Running, Ui.R(s.Running ? "Green" : s.Status == "Stopped" ? "Muted" : "Amber")); st.VerticalAlignment = VerticalAlignment.Center; st.Margin = new Thickness(6, 0, 6, 0); Grid.SetColumn(st, 1); row.Children.Add(st);
-                var su = Ui.T(s.StartType, 11.5, false, Ui.R(s.StartType == "Disabled" ? "Muted" : "TextSoft")); su.VerticalAlignment = VerticalAlignment.Center; su.Margin = new Thickness(6, 0, 6, 0); Grid.SetColumn(su, 2); row.Children.Add(su);
-                var pid = Ui.Num(s.Pid > 0 ? s.Pid.ToString() : "-", 11.5, Ui.R("Text")); pid.HorizontalAlignment = HorizontalAlignment.Right; pid.VerticalAlignment = VerticalAlignment.Center; pid.Margin = new Thickness(0, 0, 8, 0); Grid.SetColumn(pid, 3); row.Children.Add(pid);
-                var ds = Ui.Muted(s.Description ?? "", 11.5); ds.VerticalAlignment = VerticalAlignment.Center; ds.Margin = new Thickness(6, 0, 6, 0);
-                if (sel) ds.TextWrapping = TextWrapping.Wrap; else { ds.TextWrapping = TextWrapping.NoWrap; ds.TextTrimming = TextTrimming.CharacterEllipsis; }
-                ds.ToolTip = (s.Description ?? "") + (s.Program != null ? "\n\n" + s.Program : ""); Grid.SetColumn(ds, 4); row.Children.Add(ds);
-                var acts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-                var why = c.WhyNotService(s);
-                if (why != null)
-                {
-                    bool ac = why.StartsWith("That's anti-cheat"); var pl = Ui.Pill(ac ? "Anti-cheat — leave alone" : "Windows — leave alone", ac ? "Amber" : "Lilac", ac ? "AmberBg" : "LilacBg"); pl.ToolTip = why; acts.Children.Add(pl);
-                }
-                else
-                {
-                    var suffix = s.CanControl ? "" : " (admin)";
-                    Action<string, string> btn = (op, label) =>
-                    {
-                        var b = Ui.Btn(label + suffix, () => ServiceAction(sv, op), false, s.CanControl ? null : "Needs admin: Windows asks you first (UAC), then a small helper does just this.");
-                        b.Padding = new Thickness(8, 3, 8, 3); b.Margin = new Thickness(6, 0, 0, 0); b.IsEnabled = c.ServiceBusy == null && !(op == "start" && s.StartType == "Disabled") && !(op != "start" && !s.CanStop);
-                        acts.Children.Add(b);
-                    };
-                    if (s.Running) { btn("stop", "Stop"); btn("restart", "Restart"); } else btn("start", "Start");
-                }
-                Grid.SetColumn(acts, 5); row.Children.Add(acts);
-                panel.Children.Add(bg);
-            }
-            if (list.Count == 0) panel.Children.Add(Ui.Muted("No service matches.", 12.5));
-        }
-        void ServiceAction(ServiceInfo s, string op)
-        {
-            var nm = s.Display ?? s.Name; var word = op == "start" ? "Start" : op == "stop" ? "Stop" : "Restart";
-            if (op != "start" || !s.CanControl)
-            {
-                var text = (!s.CanControl ? "This needs admin: Windows will ask you first (UAC). " : "") + (op == "start" ? "It starts now (its startup type doesn't change)." : "Programs that use it may stop working until it runs again." + (op == "restart" ? " It starts again right after." : ""));
-                if (!Dialogs.Confirm(this, word + " " + nm + "?", text, word + (s.CanControl ? "" : " (admin)"), op == "stop")) return;
-            }
-            Say((op == "start" ? "Starting " : op == "stop" ? "Stopping " : "Restarting ") + nm + "...");
-            c.ControlService(s, op, e => { if (e != null) Dialogs.Info(this, "Hallow Tasks", e); else Say(nm + (op == "start" ? " is running." : op == "stop" ? " stopped." : " restarted.")); });
-            if (page == "services") BuildPage();
-        }
+        // ================= Services: Pages4.cs (1.8)
 
         // ================= Settings cards (1.1)
         FrameworkElement LookCard()
@@ -291,7 +187,7 @@ namespace HallowTasks
             };
             b.Children.Add(sw);
             b.Children.Add(Ui.Muted("Without it, the Network column counts each app's open connections (no admin needed). It's off again the next time Hallow Tasks starts.", 11.5, 4));
-            b.Children.Add(Ui.Switch("Let me start and stop Microsoft's own services (off: they're \"leave alone\" in Services)", c.S.ControlMicrosoftServices, on => { c.S.ControlMicrosoftServices = on; c.S.Save(); }));
+            b.Children.Add(Ui.Switch("Let me change all of Microsoft's own services (off: only the ones marked \"Safe to set to Manual\"; Windows' core and security services and anti-cheat are never changed)", c.S.ControlMicrosoftServices, on => { c.S.ControlMicrosoftServices = on; c.S.Save(); }));
             var card = Ui.Card(b); card.Margin = new Thickness(0, 12, 0, 0); return card;
         }
     }
