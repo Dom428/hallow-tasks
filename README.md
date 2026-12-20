@@ -16,6 +16,8 @@ cards, hover rows and slim scroll bars, in light and dark mode.
 1.7: **Tasks on the phone** - with Hallow Remote 1.29 and Hallow Remote for Android 1.6, the phone's Tasks page shows what's slowing
 your PC, closes an app that is Not responding and starts / stops **Game boost** with your Boost profile - always with Hallow Tasks'
 own rules (never Windows, your game or anti-cheat), checked again here at the moment it acts.
+1.8.1: the search boxes' typed text starts next to the magnifying glass again (text boxes applied their inner spacing twice).
+
 1.8: **Services in plain words** - every Windows service with a friendly name, one line on what it does, who made it (its signature)
 and a recommendation (**Windows needs this - leave it**, **Safe to set to Manual**, **Belongs to &lt;app&gt;**, **Anti-cheat - leave it**,
 **Game launcher**). Start, stop, restart or change the startup type on your click - it asks first, Windows asks for admin once, and

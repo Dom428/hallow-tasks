@@ -267,7 +267,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="b" Background="{StaticResource FieldBg}" BorderBrush="{StaticResource LineDim}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}" MinHeight="32">
+                    <Border x:Name="b" Background="{StaticResource FieldBg}" BorderBrush="{StaticResource LineDim}" BorderThickness="1" CornerRadius="8" MinHeight="32">   <!-- 1.8.1: no Padding here - the text area inside already uses the TextBox's Padding (it was applied twice, so typed text sat far right of the search hint) -->
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>

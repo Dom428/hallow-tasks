@@ -58,6 +58,10 @@ GOOD TO KNOW
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
 
+WHAT'S NEW IN 1.8.1
+- Fixed: text typed in the search boxes (Processes and Services) started far to the right instead of next to the
+  magnifying glass. Every text box had its inner spacing applied twice.
+
 WHAT'S NEW IN 1.8
 - Services in plain words: every Windows service with a friendly name, one line on what it does,
   its publisher and a recommendation. Filters: Running, Automatic, Third-party, Can be set to Manual.
