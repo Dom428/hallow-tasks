@@ -39,8 +39,9 @@ WHAT IT DOES
 - Process tree view (parent -> children) with End tree.
 - Quiet alerts while you play (off by default): a note through Hallow Hub when a background app
   takes more than X% CPU or GPU for more than N seconds - never a pop-up over the game.
-- Precise network (optional, needs admin): bytes per second per app, through a small helper
-  that Windows asks you about (UAC) each time; it stops when Hallow Tasks closes.
+- Precise network and disk (optional, needs admin): network bytes per second per app, and what
+  each app really reads from and writes to the disk, through one small helper that Windows asks
+  you about (UAC) once each time you switch it on; it stops when Hallow Tasks closes.
 - Light and dark mode: follows Hallow Toolkit's setting, or pick one in Settings > Look.
 - Startup apps (Run keys, Startup folders, your sign-in tasks) with an impact estimate and the
   time Windows measured at boot. Disable / Enable your own entries exactly like Task Manager.
@@ -53,10 +54,17 @@ WHAT IT DOES
 GOOD TO KNOW
 - It samples once a second while its window is open; in the tray, a sample every 5 s for
   History (well under 1% CPU - Settings can turn that off).
-- Per-process network speed needs admin (Windows only gives it to ETW): without "Precise
-  network" the Network column counts each app's connections.
+- Per-process network speed and real disk bytes need admin (Windows only gives them to ETW):
+  without "Precise network and disk" the Network column counts each app's connections and the
+  Disk column shows Windows' I/O counters (file and device I/O).
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
+
+WHAT'S NEW IN 1.9
+- Real disk bytes per app: with Settings > "Precise network and disk (needs admin)" on (the old
+  "Precise network" option - still one helper and one Windows prompt), the Disk column shows what
+  really reached the disk, from Windows' own disk events, headed "Disk - precise". Without it the
+  Disk column is exactly as before.
 
 WHAT'S NEW IN 1.8.1
 - Fixed: text typed in the search boxes (Processes and Services) started far to the right instead of next to the

@@ -345,10 +345,10 @@ namespace HallowTasks
             // 1.6.1: About - the one place that names what Hallow Tasks is built on (everyday screens use Hallow's own words)
             var ab = new StackPanel();
             ab.Children.Add(Ui.Caps("About Hallow Tasks " + Program.Version, 11));
-            ab.Children.Add(Ui.Muted("No admin needed for normal use. It samples once a second while this window is open, and every 5 s in the tray for History (Settings above). Per-process network bytes need admin (Windows only gives them to ETW): \"Precise network\" asks Windows (UAC) each time you switch it on; otherwise the Network column counts each app's connections. CPU temperature needs a kernel driver, so it isn't shown. Nothing is sent anywhere - Search online opens your browser only when you click it.", 11.5, 10));
+            ab.Children.Add(Ui.Muted("No admin needed for normal use. It samples once a second while this window is open, and every 5 s in the tray for History (Settings above). Per-process network bytes and real disk bytes need admin (Windows only gives them to ETW): \"Precise network and disk\" asks Windows (UAC) once each time you switch it on; otherwise the Network column counts each app's connections and the Disk column shows Windows' I/O counters. CPU temperature needs a kernel driver, so it isn't shown. Nothing is sent anywhere - Search online opens your browser only when you click it.", 11.5, 10));
             ab.Children.Add(Ui.T("What powers Hallow Tasks", 12.5, true, null, 4));
             foreach (var part in new[] {
-                "Windows' own performance counters, process and service lists, and ETW (Precise network only) - what the pages show",
+                "Windows' own performance counters, process and service lists, and ETW (Precise network and disk only) - what the pages show",
                 "Microsoft Defender Antivirus (part of Windows) - Scan for threats, through Hallow Guard when it runs, otherwise Defender's MpCmdRun.exe",
                 "GitHub releases - Check for updates (asks before it installs, and checks the download)",
                 "Font Awesome Free - icons (CC BY 4.0)" })

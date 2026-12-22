@@ -25,14 +25,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.8.1.0")]
-[assembly: AssemblyFileVersion("1.8.1.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyFileVersion("1.9.0.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.8.1";
+        public const string Version = "1.9";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -108,6 +108,13 @@ namespace HallowTasks
             // precise network on (made-up numbers)
             c.Net.FakeOn(); c.Net.Feed("net 1000 4300:12000:2400000 4310:3000:150000 4100:9000:60000 4500:1000:820000 4700:2400000:30000 7000:40000:350000"); c.SampleNow();
             w.Show("processes"); w.Refresh(); Snap.Save(w, F("processes-network"), 1300, 800); c.Net.Stop(); c.SampleNow();
+            // 1.9: precise network and disk on (made-up numbers): the Disk column from the disk's own events, labelled; Settings with it on
+            c.Net.FakeOn(); c.Net.Feed("net 1000 4300:12000:2400000 4310:3000:150000 4100:9000:60000 4500:1000:820000 4700:2400000:30000 7000:40000:350000");
+            c.Net.Feed("disk 1000 4300:65536:524288 4310:0:131072 5020:31457280:2097152 4700:0:6291456 7100:4194304:1048576 2210:1572864:0 4:262144:3145728"); c.SampleNow();
+            w.Show("processes"); w.Refresh(); Snap.Save(w, F("processes-precise"), 1300, 800);
+            w.Fit(1000); w.Show("processes"); w.Refresh(); Snap.Save(w, F("processes-precise-narrow"), 1000, 600); w.Fit(1300);
+            w.Show("settings"); w.Refresh(); Snap.Save(w, F("settings-precise"), 1300, 0);   // the whole page (the card is below the fold)
+            c.Net.Stop(); c.SampleNow(); w.Show("settings"); w.Refresh(); Snap.Save(w, F("settings-precise-off"), 1300, 0);
             // the game panel after lowering Wallpaper Engine and putting OBS in Efficiency mode
             var wp = c.Groups.FirstOrDefault(g => g.Key == "wallpaper"); if (wp != null) c.LowerGroup(wp, Prio.BelowNormal);
             var obs = c.Groups.FirstOrDefault(g => g.Key == "obs"); if (obs != null) c.SetEfficiency(obs, true);
@@ -577,13 +584,13 @@ namespace HallowTasks
         public void ControlService(ServiceInfo s, string op, Action<string> done) { ChangeService(s.Name, op, null, done); }
         public string ControlServiceNow(ServiceInfo s, string op) { return Desk.Do(s.Name, op, null); }
 
-        // ---------------- precise network (the elevated ETW helper; UAC every time you switch it on, stops when Tasks closes)
+        // ---------------- precise network and disk (the elevated ETW helper; UAC every time you switch it on, stops when Tasks closes)
         public void SetPreciseNetwork(bool on, Action<string> done)
         {
-            if (!on) { Net.Stop(); Log("precise network off"); done(null); return; }
+            if (!on) { Net.Stop(); Log("precise network and disk off"); done(null); return; }
             if (TaskSettings.TestDir != null || SnapMode) { if (TaskSettings.Fake || SnapMode) { Net.FakeOn(); done(null); } else done("The test copy never asks Windows for admin."); return; }
-            Log("precise network: asking Windows (UAC)");
-            Net.Start(e => ui.BeginInvoke(new Action(() => { Log("precise network: " + (e ?? "on")); done(e); })));
+            Log("precise network and disk: asking Windows (UAC)");
+            Net.Start(e => ui.BeginInvoke(new Action(() => { Log("precise network and disk: " + (e ?? ("on" + (Net.DiskOn ? "" : " (network only - Windows didn't enable the disk events)")))); done(e); })));
         }
 
         public void RestoreGroup(string name)
@@ -887,7 +894,7 @@ namespace HallowTasks
             d["game"] = game == null ? null : GameDetect.Title(game, HubPlaying); d["lowered"] = Keeper.Lowered.Count; d["sampling"] = Active;
             d["hotkey"] = S.Hotkey; d["startsWithWindows"] = StartsWithWindows();
             d["look"] = Program.Light ? "light" : "dark"; d["history"] = Hist.Count; d["historyInTray"] = S.HistoryInTray; d["historyLog"] = S.HistoryLog; d["alerts"] = S.Alerts;
-            d["efficiency"] = Eco.On.Count; d["preciseNetwork"] = Net.On;
+            d["efficiency"] = Eco.On.Count; d["preciseNetwork"] = Net.On; d["preciseDisk"] = Net.On && Net.DiskOn;   // 1.9
             d["notResponding"] = Hung.Count; d["boosted"] = Boost.Active; d["boostAuto"] = S.BoostAuto;   // 1.4
             d["lastCrash"] = Crash.LastTime() == null ? null : Family.Time(Crash.LastTime().Value);
             if (TaskSettings.TestDir != null) { lock (log) d["log"] = log.ToArray(); d["notifications"] = Notifications; }
@@ -1041,6 +1048,13 @@ namespace HallowTasks
                 case "test-svcputback": { int n, t; var r = Desk.PutAllBack(out n, out t); return r == null ? "ok " + n + "/" + t : "error " + n + "/" + t + " " + r; }
                 case "test-svcwhy": { var s = Desk.Read().FirstOrDefault(x => x.Name == arg); return s == null ? "error no service" : "ok " + (Desk.WhyNot(s) ?? "-") + "|" + ServiceCatalog.Badge(s).Id; }
                 case "test-svcms": S.ControlMicrosoftServices = arg == "on"; return "ok";
+                case "test-disk":
+                    {
+                        // 1.9: made-up "disk ..." lines from the helper; answers Chrome's group's disk bytes/s and where they came from
+                        Net.FakeOn(); Net.Feed(arg); SampleNow(); var g = Groups.FirstOrDefault(x => x.Key == "chrome");
+                        return "ok " + (g == null ? -2 : g.DiskRead + g.DiskWrite) + " " + (Net.DiskApplied ? "precise" : "io");
+                    }
+                case "test-netoff": Net.Stop(); SampleNow(); { var g = Groups.FirstOrDefault(x => x.Key == "chrome"); return "ok " + (g == null ? -2 : g.DiskRead + g.DiskWrite) + " " + (Net.DiskApplied ? "precise" : "io"); }
                 case "test-net":
                     {
                         Net.FakeOn(); Net.Feed(arg); SampleNow(); var g = Groups.FirstOrDefault(x => x.Key == "chrome");

@@ -147,7 +147,7 @@ namespace HallowTasks
             if (meter != null)
             {
                 if (c.Last == null) meter.Text = c.Active ? "sampling…" : "paused";
-                else meter.Text = (Snap.On || c.Active ? "LIVE · 1/s" : "PAUSED") + (c.Net.On ? "   NET precise" : "") + "   CPU " + Fmt.Pct(c.Last.Sys.Cpu) + "   RAM " + (c.Last.Sys.RamTotal > 0 ? Fmt.Pct(100.0 * c.Last.Sys.RamUsed / c.Last.Sys.RamTotal) : "-") +
+                else meter.Text = (Snap.On || c.Active ? "LIVE · 1/s" : "PAUSED") + (c.Net.On ? (c.Net.DiskApplied ? "   NET + DISK precise" : "   NET precise") : "") + "   CPU " + Fmt.Pct(c.Last.Sys.Cpu) + "   RAM " + (c.Last.Sys.RamTotal > 0 ? Fmt.Pct(100.0 * c.Last.Sys.RamUsed / c.Last.Sys.RamTotal) : "-") +
                     "   GPU " + (c.Last.Sys.GpuKnown ? Fmt.Pct(c.Last.Sys.Gpu3D) : "-") + "   Tasks itself " + Fmt.Pct(c.OwnCpu) + " CPU";
             }
             if (page == "processes") RefreshProcesses();
@@ -240,8 +240,8 @@ namespace HallowTasks
                 case "ram": return "Memory only this process uses (private working set), like Task Manager.";
                 case "gpu": return "3D engine use (Windows' \"GPU Engine\" counters, engtype_3D, summed per process).";
                 case "gpumem": return "Dedicated graphics memory in use.";
-                case "disk": return "File and device reads + writes per second (it can include some network and device I/O, like Process Explorer's I/O column).";
-                case "net": return "Open TCP connections. Bytes per process need admin (Windows only gives them to ETW): Settings > \"Precise network (needs admin)\" starts a small helper after Windows asks you (UAC), and this column shows send + receive speed until Hallow Tasks closes.";
+                case "disk": return PreciseText.HeadTip(false);
+                case "net": return "Open TCP connections. Bytes per process need admin (Windows only gives them to ETW): Settings > \"Precise network and disk (needs admin)\" starts a small helper after Windows asks you (UAC), and this column shows send + receive speed until Hallow Tasks closes.";
                 case "power": return "A hint from CPU, GPU and disk use - not a measurement.";
                 case "publisher": return "Who signed the program (or the company in its file details when it isn't signed).";
                 default: return null;
@@ -328,7 +328,7 @@ namespace HallowTasks
                 SetHead("gpumem", sys.VramTotal > 0 ? Fmt.Pct(100.0 * sys.VramUsed / sys.VramTotal) : sys.VramUsed > 0 ? Fmt.Bytes(sys.VramUsed) : "-");
                 SetHead("disk", Fmt.Rate(sys.DiskRead + sys.DiskWrite)); SetHead("net", Fmt.Bits(sys.NetUp + sys.NetDown)); SetHead("power", ""); SetHead("publisher", ""); SetHead("path", "");
             }
-            foreach (var kv in heads) { var col = kv.Key == "name" ? "name" : kv.Key; var arrow = SortCol == col || (SortCol == "impact" && col == "name") ? (SortCol == "impact" ? "  ▾ impact" : c.S.SortUp ? "  ▴" : "  ▾") : ""; kv.Value[1].Text = (kv.Key == "name" ? "Name" : ProcessColumns.Cols.First(x => x[0] == kv.Key)[1]) + arrow; kv.Value[1].Foreground = arrow.Length > 0 ? Ui.R("Text") : Ui.R("Muted"); kv.Value[1].FontWeight = arrow.Length > 0 ? FontWeights.SemiBold : FontWeights.Normal; }
+            foreach (var kv in heads) { var col = kv.Key == "name" ? "name" : kv.Key; var arrow = SortCol == col || (SortCol == "impact" && col == "name") ? (SortCol == "impact" ? "  ▾ impact" : c.S.SortUp ? "  ▴" : "  ▾") : ""; kv.Value[1].Text = (kv.Key == "name" ? "Name" : kv.Key == "disk" ? PreciseText.Header(c.Net.DiskApplied) : ProcessColumns.Cols.First(x => x[0] == kv.Key)[1]) + arrow; if (kv.Key == "disk") { var hsp = kv.Value[1].Parent as FrameworkElement; var hb = hsp == null ? null : hsp.Parent as Button; if (hb != null) hb.ToolTip = PreciseText.HeadTip(c.Net.DiskApplied); } kv.Value[1].Foreground = arrow.Length > 0 ? Ui.R("Text") : Ui.R("Muted"); kv.Value[1].FontWeight = arrow.Length > 0 ? FontWeights.SemiBold : FontWeights.Normal; }
             if (c.S.TreeView) { RefreshTree(groups); return; }
             var shownGroups = Grouping.Sort(groups.Where(g => Grouping.Matches(g, searchText, filter) && !(g.Members.Count == 1 && g.Members[0].Pid == 0)), SortCol, SortCol == "impact" ? true : !c.S.SortUp);
             if (shown != null) shown.Text = shownGroups.Count + " apps · " + shownGroups.Sum(g => g.Members.Count) + " processes";
@@ -372,7 +372,7 @@ namespace HallowTasks
             r.Set("Gpu", Fmt.Pct(gpu)); r.Set("GpuBg", Ui.R("Heat" + ImpactCalc.Heat(gpu)));
             r.Set("GpuMem", gmem > 0 ? Fmt.Bytes(gmem) : "-");
             r.Set("Disk", Fmt.Rate(disk)); r.Set("DiskBg", Ui.R("Heat" + ImpactCalc.HeatBytes(disk)));
-            r.Set("DiskTip", "Read " + Fmt.Rate(child ? p.DiskRead : g.DiskRead) + ", write " + Fmt.Rate(child ? p.DiskWrite : g.DiskWrite));
+            r.Set("DiskTip", PreciseText.CellTip(child ? p.DiskRead : g.DiskRead, child ? p.DiskWrite : g.DiskWrite, c.Net.DiskApplied));
             double nb = child ? (p.NetSend >= 0 ? p.NetSend + p.NetRecv : -1) : g.NetBytes;
             r.Set("Net", nb >= 0 ? (nb < 1 ? "0 Kbps" : Fmt.Bits(nb)) : conns < 0 ? "-" : conns == 0 ? "-" : conns + " conn");
             var pw = ImpactCalc.Power(cpu, gpu, disk); r.Set("Power", pw);

@@ -177,16 +177,17 @@ namespace HallowTasks
         {
             var b = new StackPanel();
             b.Children.Add(Ui.Caps("Network and services", 11));
-            var sw = Ui.Switch("Precise network (needs admin) - bytes per second per app in the Network column" + (c.Net.Starting ? " (starting...)" : ""), c.Net.On, null);
+            // 1.9: one switch, one helper, one UAC prompt for both network and disk (1.1 - 1.8: "Precise network (needs admin)")
+            var sw = Ui.Switch(PreciseText.Switch + (c.Net.Starting ? " (starting...)" : ""), c.Net.On, null);
             sw.Click += (s, e) =>
             {
                 bool on = sw.IsChecked == true;
-                if (on && !Dialogs.Confirm(this, "Turn on precise network?", "Windows will ask you for admin (UAC). Then a small helper (Hallow Tasks itself) runs a Windows network trace that reads only which app sent or received how many bytes - never addresses or contents - and passes the numbers to this window. It stops when you switch it off or close Hallow Tasks, and never starts by itself.", "Ask Windows", false)) { sw.IsChecked = false; return; }
-                Say(on ? "Waiting for the Windows prompt..." : "Precise network is off.");
-                c.SetPreciseNetwork(on, err => { if (err != null) { Dialogs.Info(this, "Hallow Tasks", err); } else if (on) Say("Precise network is on until Hallow Tasks closes."); if (page == "settings") BuildPage(); });
+                if (on && !Dialogs.Confirm(this, PreciseText.ConfirmTitle, PreciseText.Confirm, "Ask Windows", false)) { sw.IsChecked = false; return; }
+                Say(on ? "Waiting for the Windows prompt..." : "Precise network and disk are off.");
+                c.SetPreciseNetwork(on, err => { if (err != null) { Dialogs.Info(this, "Hallow Tasks", err); } else if (on) Say(PreciseText.OnSay(c.Net.DiskOn)); if (page == "settings") BuildPage(); });
             };
             b.Children.Add(sw);
-            b.Children.Add(Ui.Muted("Without it, the Network column counts each app's open connections (no admin needed). It's off again the next time Hallow Tasks starts.", 11.5, 4));
+            b.Children.Add(Ui.Muted(PreciseText.Status(c.Net.On, c.Net.DiskOn), 11.5, 4));
             b.Children.Add(Ui.Switch("Let me change all of Microsoft's own services (off: only the ones marked \"Safe to set to Manual\"; Windows' core and security services and anti-cheat are never changed)", c.S.ControlMicrosoftServices, on => { c.S.ControlMicrosoftServices = on; c.S.Save(); }));
             var card = Ui.Card(b); card.Margin = new Thickness(0, 12, 0, 0); return card;
         }
