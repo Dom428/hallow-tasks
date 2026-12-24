@@ -18,6 +18,12 @@ your PC, closes an app that is Not responding and starts / stops **Game boost** 
 own rules (never Windows, your game or anti-cheat), checked again here at the moment it acts.
 1.8.1: the search boxes' typed text starts next to the magnifying glass again (text boxes applied their inner spacing twice).
 
+1.10: **What was that?** - the PC just stuttered and whatever did it is gone? Point at that moment on any **Performance** graph
+(the last 60 seconds, or 5 / 15 / 30 minutes) to see which apps were using the CPU, GPU, memory or disk then - also ones that have
+closed since - next to the **biggest in the last 5 / 15 / 30 minutes**. And **memory that keeps growing** is noticed and said in
+plain words: "grew from 400 MB to 2.1 GB in 25 minutes and hasn't gone down". Both stay in memory only, never on disk.
+Switches, tabs and option buttons work for screen readers and other accessibility tools.
+
 1.9: **Real disk bytes per process** - with **Precise network and disk (needs admin)** on (Settings; the 1.1 "Precise network"
 option, renamed - still one helper and one UAC prompt), the Disk column shows what really reached the disk, from Windows' own disk
 read / write events like Task Manager's Disk column, and says so: **Disk · precise**. Without it, the Disk column is exactly as
@@ -102,6 +108,25 @@ and a recommendation (**Windows needs this - leave it**, **Safe to set to Manual
   doesn't install one.
 
   ![Performance (made-up data)](docs/performance.png)
+- **What was that?** (1.10), beside the Performance graphs: the graphs show the last **60 seconds**, or the last **5, 15 or 30
+  minutes**. Point at a moment and the panel says what the PC was doing and which apps used the most of it - on the CPU graph by
+  CPU, on the disk graph by disk, and so on, with "game", "Windows", "anti-cheat" and **"closed since"** where that's so. Click to
+  keep the moment. Under it, the **biggest in the last 5 / 15 / 30 minutes**: each app's highest CPU, GPU, memory and disk; click one
+  to go to that moment. The network graph shows the busiest apps instead (Windows doesn't say which app used the network without
+  admin). It takes no samples of its own - only the ones Hallow Tasks takes anyway (every second with the window open, every 5 s in
+  the tray while History in the tray is on). At most 20 apps a sample in arrays of a fixed size: **about 1 MB at its fullest**, about
+  0.02 ms a sample, never written to disk, gone when Hallow Tasks closes.
+
+  ![What was that? - a video export that has closed since (made-up data)](docs/what-was-that.png)
+- **Memory that keeps growing** (1.10): an app whose memory climbs steadily for 20 minutes or longer gets a **Memory growing** tag in
+  Processes and a line in its details - from how much, to how much, in how long - with what helps: save your work, close it and open
+  it again, or **End task** (the same button with the same rules as always; nothing is ended by itself). It is careful about false
+  alarms: an app that has just started, one big jump, memory that goes up and down, a browser opening tabs, games (also ones it
+  doesn't know: in a game library folder or keeping the GPU busy), anti-cheat and Windows are never marked, and the mark goes away
+  when the memory comes back down or stops growing. It's a "may be": some apps really need more and more. No pop-up; Settings can
+  send one quiet note through Hallow Hub (off by default, never while you play).
+
+  ![An app whose memory keeps growing (made-up data)](docs/memory-growing.png)
 - **History - "what spiked my PC"**: a rolling hour of every app's CPU, GPU, RAM and disk in memory (a point a second while the
   window is open, every 5 s in the tray - Settings can turn the tray part off), plus an optional **24-hour log** on disk
   (`%APPDATA%\HallowTasks\history-24h.jsonl`, one line a minute with that minute's peaks and busiest 8 apps, capped at about
@@ -179,7 +204,8 @@ and a recommendation (**Windows needs this - leave it**, **Safe to set to Manual
   from `%APPDATA%\Hallow\theme.json`, crash reports kept on this PC, and the GitHub updater (checks the download's SHA-256). Status carries `busyApps` (1.2: how many apps
   use at least `busyPercent` = 5% of the CPU or GPU - a count, no names). While Hub or Remote runs, or someone asked `quick` in the last
   2 minutes, status.json is rewritten with every sample (about every 5 s); otherwise every 60 s. 1.4 adds `notResponding`
-  (how many processes are Not responding), `boosted` and `boostAuto`.
+  (how many processes are Not responding), `boosted` and `boostAuto`. 1.10 adds `recentSamples` and `memoryGrowing` (how many
+  processes) - counts only.
 - **Ctrl+Alt+T** opens it - **off by default** (Settings). Ctrl+Shift+Esc belongs to Windows' Task Manager and can't be taken
   over safely.
 - **Low overhead**: once a second while its window is open and not minimized (one `NtQuerySystemInformation` call for all
@@ -225,6 +251,11 @@ shown); the precise-network protocol, a made-up kernel event, and the helper sta
 "denied"); and the overhead of a real test copy in the tray and with its window "open". 1.2 adds: the busy-app count, `quick`
 (fresh within 5 s over 14 s, answered from the cache, also with the real sampler), status.json kept fresh while asked, and no History
 from samples taken only for Remote / Hub; 1.2.1: right after start `quick` never answers with the first sample's zeros. 1.3: Close game - who it's offered for (never anti-cheat or launchers, even listed as games), what Force close may end, the steps with a fake process layer (closed nicely, forced, access denied, the log), and **stand-ins the tests start in their own temp folder** (tests\StandIn.exe: an off-screen window that closes on WM_CLOSE or ignores it, with a helper, an anti-cheat-named and a launcher-named child that must stay untouched). 1.4: who Close (not responding) is offered for (never games, anti-cheat, launchers, Windows, Hallow or Tasks), the 15 s note held while a game runs, the safe flow in app mode, and a **stand-in that really stops reading its messages** (Windows marks it Not responding; the sampler isn't slowed; Force close ends it); Startup apps in a **fake registry root and temp folders only** - StartupApproved values written exactly like Task Manager's, the entries themselves untouched, all-users entries refused - with the real startup entries read before and after and required to be unchanged; Game boost's list and every exclusion, lower / Efficiency / close / Force close / restore / reopen with fakes and then with **stand-ins** (closed nicely, forced, reopened with the same command line, priority put back); and no "45 %" anywhere in the app's text. 1.5: closing is instant - Close now ends a stand-in game that ignores WM_CLOSE and its helper at once while the anti-cheat-named and launcher-named stand-ins stay untouched, access denied is shown at once (no waiting, nothing else touched), **Ask it to close first** still waits (fake clock and a stand-in), **Don't ask again** skips the confirm (the click ends it; the dialog still shows when Windows refuses) and is saved / undone in Settings, a 1.4 settings file upgrades to the instant default, a really hung stand-in is ended right away, and Game boost's Close ends a stand-in at once (a saved profile applied by itself still only asks). 1.7: the phone's pipe commands on a made-up test copy - `top` (the game on its own, the 8 apps with the most Impact without it, no paths or exe names), Close offered only where the window offers it and `close-hung` refusing the game, anti-cheat, Explorer, a launcher and Hallow even when asked directly (nothing sent to the process layer), a recovered app not closed, Windows refusing said in plain words, the log without app names, Game boost without a profile / with only untouchable apps / with a profile (lowered, Efficiency, asked to close - never Force close; the game and anti-cheat untouched) and Restore - then a test copy with the real sampler and a **stand-in that really stops responding**: `close-hung` ends it and nothing else. 1.8: Services in plain words on **made-up services only** with a **stand-in for the elevated helper** (it records the request and runs the helper's own code on the made-up services - never a UAC prompt, never a real service started, stopped or changed; the real list is only read, and every real startup type is compared before / after): the table (300+ entries, per-user and versioned names), the protected lists (core / security, anti-cheat by name, program or table, needed by running services, launch-protected), Microsoft's gate and Settings' switch, the recommendations and filters, startup type changes with one elevated request each, saying No in the UAC prompt, Undo (newest first), Put everything back (to the state before the first change, one request for all), the changes file kept and read back, the helper refusing protected and bad requests by itself, the dialogs' wording and the dialog itself (Hallow Tasks' own window, Cancel first), and the test copy's pipe. 1.9: real disk bytes on **made-up disk events only** (byte arrays and a made-up event record in memory - no ETW session is started, nothing is elevated): the helper's "disk" lines, the Kernel-Disk read / write layout (64- and 32-bit), flushes and short events ignored, the thread that asked deciding the process (looked up once, again after 10 s; the header's process when the thread is gone; bytes nobody can be named for kept apart), the helper's first line ("ok started net disk", and 1.1 - 1.8's "ok started" read as network only), the Disk column unchanged without the helper or before the first disk numbers and back to the I/O counters when switched off, group sums and Impact, the option's new wording, and the test copy's pipe. The suite stops itself (and the ship script kills it) after 5 minutes.
+
+1.10 adds: the last 30 minutes on made-up samples (which app led at a moment, closed ones, the biggest lists, the 30 minutes and the
+size limits, a clock set back), pointing and clicking on the real Performance page in a window that is never shown, the memory growth
+watch on made-up curves (steady climbs, jumps, loading, garbage collection waves, more processes, games, a reused process id, sleep),
+and the test copy (counts only in the status, nothing written to disk).
 
 ## Credits
 

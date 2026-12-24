@@ -22,7 +22,7 @@ namespace HallowTasks
             var chipsRow = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var r in new[] { new[] { "10m", "Last 10 minutes" }, new[] { "hour", "Last hour" }, new[] { "day", "Last 24 hours" } })
             {
-                var id = r[0]; var t = new ToggleButton { Content = r[1], Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = histRange == id };
+                var id = r[0]; var t = new SwitchToggle { Content = r[1], Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = histRange == id };
                 if (id == "day" && c.HistLog == null) { t.IsEnabled = false; t.ToolTip = "Turn on \"Keep a 24-hour log\" in Settings"; ToolTipService.SetShowOnDisabled(t, true); }
                 t.Click += (s, e) => { histRange = id; BuildPage(); };
                 chipsRow.Children.Add(t);
@@ -138,7 +138,7 @@ namespace HallowTasks
             var chips = new List<ToggleButton>();
             foreach (var o in new[] { new[] { "hallow", "Follow Hallow" }, new[] { "light", "Light" }, new[] { "dark", "Dark" } })
             {
-                var id = o[0]; var t = new ToggleButton { Content = o[1], Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = (c.S.Look ?? "hallow") == id };
+                var id = o[0]; var t = new SwitchToggle { Content = o[1], Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = (c.S.Look ?? "hallow") == id };
                 t.Click += (s, e) => { c.SetLook(id); BuildPage(); };
                 row.Children.Add(t);
             }
@@ -153,6 +153,7 @@ namespace HallowTasks
             b.Children.Add(Ui.Caps("History and alerts", 11));
             b.Children.Add(Ui.Switch("Keep History while Hallow Tasks is in the tray (a sample every 5 s - well under 1% CPU)", c.S.HistoryInTray, on => { c.S.HistoryInTray = on; c.S.Save(); }));
             b.Children.Add(Ui.Switch("Keep a 24-hour log on disk (one line a minute in the data folder, at most about 1 MB)", c.S.HistoryLog, on => c.SetHistoryLog(on)));
+            b.Children.Add(Ui.Switch("A quiet note through Hallow Hub when an app's memory keeps growing (off: it's only marked in Processes; never while you play)", c.S.GrowthNotes, on => { c.S.GrowthNotes = on; c.S.Save(); }));
             b.Children.Add(Ui.Switch("Quiet alerts while you play: a note through Hallow Hub when a background app is busy (never a pop-up over the game)", c.S.Alerts, on => { c.S.Alerts = on; c.S.Save(); }));
             var row = new WrapPanel { Margin = new Thickness(52, 2, 0, 4) };
             // 1.4: "25%" - the % right after the number, no space

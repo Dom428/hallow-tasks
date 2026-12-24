@@ -16,9 +16,9 @@ namespace HallowTasks.Tests
         static void V19()
         {
             V19Lines(); V19Events(); V19Counter(); V19Record(); V19Started(); V19Apply(); V19Words(); V19Copy();
-            Ok(Program.Version == "1.9", "1.9: the version is 1.9");
+            Ok(Program.Version == "1.10", "1.10: the version is 1.10");
             var fv = typeof(Program).Assembly.GetCustomAttributes(typeof(AssemblyFileVersionAttribute), false).Cast<AssemblyFileVersionAttribute>().FirstOrDefault();
-            Ok(fv != null && fv.Version == "1.9.0.0" && typeof(Program).Assembly.GetName().Version.ToString() == "1.9.0.0", "1.9: AssemblyVersion and AssemblyFileVersion 1.9.0.0");
+            Ok(fv != null && fv.Version == "1.10.0.0" && typeof(Program).Assembly.GetName().Version.ToString() == "1.10.0.0", "1.10: AssemblyVersion and AssemblyFileVersion 1.10.0.0");
         }
 
         // a made-up Kernel-Disk DiskRead / DiskWrite UserData (64-bit: 56 bytes; 32-bit: 48)

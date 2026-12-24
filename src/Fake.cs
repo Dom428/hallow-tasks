@@ -12,6 +12,7 @@ namespace HallowTasks
         public bool GameOn = true; int n;
         public bool HungDemo;   // 1.4 --snap: the made-up Notepad is "Not responding"
         public readonly HashSet<string> HungAlso = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // 1.7 tests: more made-up apps "Not responding" (exe names)
+        public readonly Dictionary<string, int> RamMb = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);   // 1.10: another memory number for a made-up app (exe name)
         static readonly long Boot = DateTime.Now.AddHours(-6).ToFileTime();
         // pid, parent, exe, path, window, cpu, ram MB, gpu, gpu MB, disk KB/s, conns, description, publisher, signed (1/0/-1)
         static readonly object[][] Rows = {
@@ -75,6 +76,7 @@ namespace HallowTasks
                     Description = (string)r[11], Company = (string)r[12], Signer = (int)r[13] == 1 ? (string)r[12] : null, Signed = (int)r[13] == 1 ? true : (int)r[13] == 0 ? false : (bool?)null,
                     Session = pid < 3000 || pid == 7000 || pid == 7300 ? 0 : 1, CreateTime = Boot + pid * 10000000L, Threads = 8, CpuTime = (long)((double)r[5] / 100 * 16 * 6 * 3600 * 1e7 * 0.05) };   // mostly idle over 6 hours
                 if (p.Path == null && pid > 4) p.Session = 0;
+                int rm; if (RamMb.TryGetValue(exe, out rm)) p.Ram = rm * 1048576L;
                 p.Hung = (HungDemo && exe == "notepad.exe") || HungAlso.Contains(exe);
                 s.Procs.Add(p);
             }
@@ -107,6 +109,30 @@ namespace HallowTasks
         public string SetEfficiency(int pid, bool on) { Calls.Add("eco " + pid + " " + (on ? "on" : "off")); if (Gone.Contains(pid)) return "That process has closed."; if (on) { Eco.Add(pid); Prios[pid] = Prio.Idle; } else Eco.Remove(pid); return null; }
         public bool? GetEfficiency(int pid) { if (Gone.Contains(pid)) return null; return Eco.Contains(pid); }
         public long CreateTime(int pid) { if (Gone.Contains(pid)) return 0; long c; return Created.TryGetValue(pid, out c) ? c : 0; }
+    }
+    // 1.10: a made-up half hour for "What was that?" and the memory growth watch: a video export that ran from 12 to 9 minutes ago and has
+    // closed since, Chrome busy 4 minutes ago, and (grow) "updsvc" climbing from 400 MB to 2.1 GB (--snap and the test copy only)
+    public static class FakeRecent
+    {
+        public static void Fill(Controller c, FakeSampler f, DateTime now, bool grow)
+        {
+            c.Recent.Clear(); c.Growth.Clear(); var at = c.History["at"] = new Ring(60);
+            for (double ago = 31 * 60; ago >= 0; ago -= ago > 60 ? 5 : 1)
+            {
+                var s = f.Take(); s.At = now.AddSeconds(-ago); double m = ago / 60;
+                if (grow) s.Procs.First(p => p.Name == "updsvc.exe").Ram = (long)((400 + 1750 * (31 - m) / 31) * 1048576);
+                if (m <= 12 && m >= 9)
+                {
+                    s.Procs.Add(new ProcInfo { Pid = 8800, ParentPid = 3620, Name = "VideoExport.exe", Path = @"C:\Program Files\Video Export\VideoExport.exe", Description = "Video Export", Session = 1, HasWindow = true, Cpu = 46 + 8 * Math.Sin(ago), Gpu = 34, Ram = 2900L << 20, GpuMem = 900L << 20, DiskWrite = 88 * 1048576.0, CreateTime = now.AddMinutes(-12.1).ToFileTime(), Signed = true });
+                    s.Sys.Cpu = Math.Min(97, s.Sys.Cpu + 48); s.Sys.DiskWrite += 88 * 1048576.0;
+                }
+                if (m <= 4.2 && m >= 3.6) { foreach (var p in s.Procs) if (p.Pid == 4310) p.Cpu = 38; s.Sys.Cpu = Math.Min(97, s.Sys.Cpu + 34); }
+                var g = Grouping.Build(s.Procs, f.WindowsDir, null); var game = GameDetect.Find(s.Procs, null, null);
+                c.Recent.Add(s.At, s.Sys, g, game); c.Growth.Push(g, game, null, f.WindowsDir, -1, s.At);
+                if (ago < 60) at.Add(s.At.Ticks);
+            }
+            if (grow) f.RamMb["updsvc.exe"] = 2150; else f.RamMb.Remove("updsvc.exe");
+        }
     }
     // a made-up hour of History for --snap: a game from 40 to 5 minutes ago, a few spikes and stutters (never this PC's data)
     public static class FakeHistory

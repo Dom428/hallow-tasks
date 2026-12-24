@@ -58,7 +58,7 @@ namespace HallowTasks
             var chipsRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             foreach (var f in SvcFilters)
             {
-                var ff = f; var t = new ToggleButton { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 0), IsChecked = svcFilter == f };
+                var ff = f; var t = new SwitchToggle { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 0), IsChecked = svcFilter == f };
                 if (f == "Can be set to Manual") t.ToolTip = "Services Hallow Tasks says are safe to set to Manual - a suggestion only";
                 t.Click += (s, e) => { svcFilter = ff; BuildPage(); }; chipsRow.Children.Add(t);
             }
@@ -146,7 +146,7 @@ namespace HallowTasks
             var types = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
             foreach (var t in ServiceRules.Types)
             {
-                var tt = t; var chip = new ToggleButton { Content = ServiceRules.TypeLabel(t), Style = Ui.S("Chip"), Margin = new Thickness(4, 0, 0, 4), IsChecked = s.TypeWord == t, Padding = new Thickness(10, 5, 10, 5) };
+                var tt = t; var chip = new SwitchToggle { Content = ServiceRules.TypeLabel(t), Style = Ui.S("Chip"), Margin = new Thickness(4, 0, 0, 4), IsChecked = s.TypeWord == t, Padding = new Thickness(10, 5, 10, 5) };
                 chip.Click += (o, e) => { chip.IsChecked = s.TypeWord == tt; if (s.TypeWord != tt) SvcAct(s, "type", tt); };
                 var r = why ?? (s.TypeWord == t ? null : ServiceGuard.Op(s, "type", t));
                 chip.IsEnabled = r == null && !busy; if (r != null) { chip.ToolTip = r; ToolTipService.SetShowOnDisabled(chip, true); }

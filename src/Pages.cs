@@ -164,23 +164,28 @@ namespace HallowTasks
         {
             graphs.Clear(); perfText.Clear();
             var sp = PageBody("Performance", null); perfView = sp;
-            var sub = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var pc = Ui.Switch("One graph per core", c.S.PerCore, on => { c.S.PerCore = on; c.S.Save(); BuildPage(); }); pc.Margin = new Thickness(0); DockPanel.SetDock(pc, Dock.Right); sub.Children.Add(pc);
-            sub.Children.Add(Ui.Muted("The last 60 seconds, once a second while this window is open. CPU temperature isn't shown: Windows only gives it to programs with a kernel driver, and Hallow Tasks (like Hallow Overlay) doesn't install one.", 12));
+            sp.Margin = new Thickness(24, 18, 14, 24);
+            // 1.10: the last 60 seconds as before, or the last 5 / 15 / 30 minutes from the samples kept in memory
+            var sub = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var pc = Ui.Switch("One graph per core", c.S.PerCore, on => { c.S.PerCore = on; c.S.Save(); BuildPage(); }); pc.Margin = new Thickness(0); pc.IsEnabled = perfRange == 0; pc.ToolTip = perfRange == 0 ? null : "Per core is for the last 60 seconds."; ToolTipService.SetShowOnDisabled(pc, true); DockPanel.SetDock(pc, Dock.Right); sub.Children.Add(pc);
+            var rc = RangeChips(); rc.HorizontalAlignment = HorizontalAlignment.Left; sub.Children.Add(rc);
             sp.Children.Add(sub);
+            sp.Children.Add(Ui.Muted((perfRange == 0 ? "The last 60 seconds, once a second while this window is open." : "The last " + perfRange + " minutes: a sample a second while this window is open" + (c.S.HistoryInTray ? ", every 5 s in the tray." : ".")) + " CPU temperature isn't shown: Windows only gives it to programs with a kernel driver, and Hallow Tasks (like Hallow Overlay) doesn't install one.", 12, 12));
             var grid = new UniformGrid2(2);
-            grid.Add(PerfCard("CPU", "cpu", g => { if (!c.S.PerCore) g.Add(Ring("cpu"), "GraphCpu", "GraphCpuFill"); }, true));
-            grid.Add(PerfCard("GPU", "gpu", g => { g.Add(Ring("gpu3d"), "Graph3D", "Graph3DFill"); g.Add(Ring("gpuenc"), "GraphEncode"); g.Add(Ring("gpudec"), "GraphDecode"); g.Add(Ring("gpucopy"), "GraphCopy"); }, false,
+            grid.Add(PerfCard("CPU", "cpu", g => Line(g, "cpu", "GraphCpu", "GraphCpuFill"), true));
+            grid.Add(PerfCard("GPU", "gpu", g => { Line(g, "gpu3d", "Graph3D", "Graph3DFill"); Line(g, "gpuenc", "GraphEncode"); Line(g, "gpudec", "GraphDecode"); Line(g, "gpucopy", "GraphCopy"); }, false,
                 new[] { new[] { "3D", "Graph3D" }, new[] { "Video encode", "GraphEncode" }, new[] { "Video decode", "GraphDecode" }, new[] { "Copy", "GraphCopy" } }));
-            grid.Add(PerfCard("Memory", "ram", g => g.Add(Ring("ram"), "GraphRam", "GraphRamFill"), false));
-            grid.Add(PerfCard("GPU memory", "vram", g => g.Add(Ring("vram"), "GraphVram", "GraphVramFill"), false));
-            grid.Add(PerfCard("Disk", "disk", g => { g.Max = 0; g.MinScale = 1048576; g.Add(Ring("diskr"), "GraphRead", "GraphReadFill"); g.Add(Ring("diskw"), "GraphWrite"); }, false, new[] { new[] { "Read", "GraphRead" }, new[] { "Write", "GraphWrite" } }));
-            grid.Add(PerfCard("Network", "net", g => { g.Max = 0; g.MinScale = 125000; g.Add(Ring("netdown"), "GraphDown", "GraphDownFill"); g.Add(Ring("netup"), "GraphUp"); }, false, new[] { new[] { "Receive", "GraphDown" }, new[] { "Send", "GraphUp" } }));
+            grid.Add(PerfCard("Memory", "ram", g => Line(g, "ram", "GraphRam", "GraphRamFill"), false));
+            grid.Add(PerfCard("GPU memory", "vram", g => Line(g, "vram", "GraphVram", "GraphVramFill"), false));
+            grid.Add(PerfCard("Disk", "disk", g => { g.Max = 0; g.MinScale = 1048576; Line(g, "diskr", "GraphRead", "GraphReadFill"); Line(g, "diskw", "GraphWrite"); }, false, new[] { new[] { "Read", "GraphRead" }, new[] { "Write", "GraphWrite" } }));
+            grid.Add(PerfCard("Network", "net", g => { g.Max = 0; g.MinScale = 125000; Line(g, "netdown", "GraphDown", "GraphDownFill"); Line(g, "netup", "GraphUp"); }, false, new[] { new[] { "Receive", "GraphDown" }, new[] { "Send", "GraphUp" } }));
             grid.Panel.Margin = new Thickness(0, 0, -12, 0);   // the cards' right gap ends at the page margin
             sp.Children.Add(grid.Panel);
-            return Scroll(sp);
+            var dock = new DockPanel(); var rp = RecentPanel(); DockPanel.SetDock(rp, Dock.Right); dock.Children.Add(rp); dock.Children.Add(Scroll(sp));
+            return dock;
         }
         Ring Ring(string k) { Ring r; if (!c.History.TryGetValue(k, out r)) c.History[k] = r = new Ring(60); return r; }
+        void Line(Graph g, string key, string stroke, string fill = null) { g.Add(Ring(key), stroke, fill, key); }
         FrameworkElement PerfCard(string title, string id, Action<Graph> setup, bool cpu, string[][] legend = null)
         {
             var box = new StackPanel();
@@ -189,18 +194,18 @@ namespace HallowTasks
             var ttl = Ui.T(title, 15, true); ttl.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(ttl);
             box.Children.Add(head);
             var line = Ui.Num("", 11.5, Ui.R("Muted")); line.TextWrapping = TextWrapping.Wrap; line.Margin = new Thickness(0, 0, 0, 12); box.Children.Add(line); perfText[id + "-line"] = line;
-            if (cpu && c.S.PerCore)
+            if (cpu && c.S.PerCore && perfRange == 0)
             {
                 int n = c.Last == null ? Environment.ProcessorCount : Math.Max(1, c.Last.Sys.Cores.Length);
                 int cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : 8;
                 var ug = new System.Windows.Controls.Primitives.UniformGrid { Columns = cols };
                 for (int i = 0; i < n; i++)
                 {
-                    var g = new Graph { Height = n > 16 ? 34 : 44, Margin = new Thickness(0, 0, 4, 4) }; g.Add(Ring("core" + i), "GraphCpu", "GraphCpuFill"); graphs.Add(g); ug.Children.Add(g);
+                    var g = new Graph { Height = n > 16 ? 34 : 44, Margin = new Thickness(0, 0, 4, 4) }; g.Add(Ring("core" + i), "GraphCpu", "GraphCpuFill"); Watched(g, "cpu"); graphs.Add(g); ug.Children.Add(g);
                 }
                 box.Children.Add(ug);
             }
-            else { var g = new Graph { Height = 150 }; setup(g); graphs.Add(g); box.Children.Add(g); }
+            else { var g = new Graph { Height = 150 }; setup(g); Watched(g, id); graphs.Add(g); box.Children.Add(g); }
             if (legend != null)
             {
                 var lg = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
@@ -213,6 +218,7 @@ namespace HallowTasks
         void RefreshPerformance()
         {
             if (perfView == null) return;
+            RefreshRecent();
             foreach (var g in graphs) g.InvalidateVisual();
             var s = c.Last; if (s == null) return; var y = s.Sys;
             Action<string, string, string> set = (id, big, line) => { TextBlock t; if (perfText.TryGetValue(id + "-big", out t)) t.Text = big; if (perfText.TryGetValue(id + "-line", out t)) t.Text = line; };
@@ -330,7 +336,7 @@ namespace HallowTasks
             foreach (var o in new[] { new object[] { false, "End it right away (default)" }, new object[] { true, "Ask it to close first" } })
             {
                 var askFirst = (bool)o[0];
-                var t = new System.Windows.Controls.Primitives.ToggleButton { Content = (string)o[1], Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = c.S.CloseAskFirst == askFirst };
+                var t = new SwitchToggle { Content = (string)o[1], Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = c.S.CloseAskFirst == askFirst };
                 t.Click += (s, e) => { c.S.CloseAskFirst = askFirst; c.S.Save(); BuildPage(); };
                 chips.Children.Add(t);
             }

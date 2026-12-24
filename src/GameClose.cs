@@ -351,7 +351,7 @@ namespace HallowTasks
                     CheckBox never = null;
                     if (run.NeverAsk != null)
                     {
-                        never = new CheckBox { Content = Ui.Muted("Don't ask again (Settings > Games can turn it back on)", 11.5), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                        never = new SwitchBox { Content = Ui.Muted("Don't ask again (Settings > Games can turn it back on)", 11.5), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
                         sp.Children.Add(never);
                     }
                     var row = buttons(); var cancel = Ui.Ghost("Cancel", () => w.Close()); row.Children.Add(cancel);

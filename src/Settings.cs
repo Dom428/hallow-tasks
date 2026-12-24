@@ -48,6 +48,9 @@ namespace HallowTasks
         [DataMember] public bool CloseAskFirst;             // "When closing a game": false = end it right away (default), true = ask it to close first (10 s)
         [DataMember] public bool CloseNoConfirm;            // "Don't ask again": Close game / Close (not responding) / Game boost's Close skip the confirm
 
+        // 1.10
+        [DataMember] public bool GrowthNotes;               // a quiet note (through Hub) when an app's memory keeps growing - off by default; held while you play
+
         [OnDeserializing] void Defaults(StreamingContext c) { UseHallowIcon = true; UseHallowAccent = true; Sort = "impact"; Look = "hallow"; HistoryInTray = true; AlertCpu = 25; AlertGpu = 25; AlertSeconds = 20; HungNotes = true; }
 
         public static TaskSettings Load()

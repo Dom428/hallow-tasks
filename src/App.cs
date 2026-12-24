@@ -8,6 +8,8 @@
 // 1.7: Tasks on the phone through Hallow Remote 1.29 - the pipe's "top", "close-hung", "boost-start" and "boost-stop" (Phone.cs).
 // 1.8: Services in plain words - friendly names, what each does, publisher, a recommendation; start / stop / startup type on your click,
 // each asked first, one UAC prompt per change and undoable (Pages4.cs, ServiceCatalog.cs, ServiceDesk.cs). Never Windows' core or anti-cheat.
+// 1.10: "What was that?" - the last 30 minutes in memory beside the Performance graphs (Recent.cs, Pages5.cs), and the memory growth watch
+// (Growth.cs). Both only read the samples taken anyway, write nothing to disk and never touch a process.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,14 +27,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.9.0.0")]
-[assembly: AssemblyFileVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.10.0.0")]
+[assembly: AssemblyFileVersion("1.10.0.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.9";
+        public const string Version = "1.10";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -89,7 +91,7 @@ namespace HallowTasks
             Func<string, string> F = n => Path.Combine(dir, n + sfx + ".png");
             var c = new Controller(true, true); Ui.RealIcons = c.RealSnap;
             for (int i = 0; i < 60; i++) { c.SampleNow(); if (c.RealSnap && i < 3) Thread.Sleep(1000); else if (c.RealSnap) break; }   // a little history for the graphs and the game panel
-            if (!c.RealSnap) FakeHistory.Fill(c.Hist, DateTime.Now);
+            if (!c.RealSnap) { FakeHistory.Fill(c.Hist, DateTime.Now); c.SnapRecent(false); }
             c.RefreshServices();
             var w = new MainWindow(c);
             foreach (var page in MainWindow.Pages.Select(p => p[0]))
@@ -185,6 +187,14 @@ namespace HallowTasks
             var ch = c.Groups.FirstOrDefault(g => g.Key == "chrome"); if (ch != null) { foreach (var m in ch.Members) ((FakeGameCloser)c.Closer).IgnoresClose.Add(m.Pid); c.Boost.Close(ch, false, DateTime.Now, c.SelfPid); c.Boost.Tick(DateTime.Now.AddSeconds(11)); }
             c.S.BoostProfile = c.Boost.Done.ToList(); c.S.BoostAuto = true;
             w.Show("boost"); w.Refresh(); Snap.Save(w, F("boost-active"), 1300, 800);
+            // 1.10: "What was that?" - a moment kept on the 60 second graphs, 15 and 30 minutes, narrow; and an app whose memory keeps growing
+            c.SnapRecent(false); w.SnapPerf(0, "disk", 25); w.Show("performance"); Snap.Save(w, F("whatwasthat-60s"), 1300, 800);
+            w.SnapPerf(15, "cpu", 630); w.Show("performance"); Snap.Save(w, F("whatwasthat-15min"), 1300, 800);
+            w.Fit(1000); w.Show("performance"); Snap.Save(w, F("whatwasthat-narrow"), 1000, 600); w.Fit(1300);
+            c.SnapRecent(true); c.SampleNow(); w.SnapPerf(30, "net", 630); w.Show("performance"); Snap.Save(w, F("whatwasthat-growing"), 1300, 1000);
+            w.SnapPerf(0, null, 0); w.Show("processes"); w.SnapSelect("exe:updsvc", false); w.Refresh(); Snap.Save(w, F("processes-growing"), 1300, 800);
+            w.Fit(1000); w.Refresh(); Snap.Save(w, F("processes-growing-narrow"), 1000, 600); w.Fit(1300);
+            c.SnapRecent(false); c.SampleNow(); w.SnapSelect("exe:notepad", false);
             // 1.5: Settings with the Games card (When closing a game / Confirm before closing)
             w.Show("settings"); w.Refresh(); Snap.Save(w, F("settings-full"), 1300, 2000);
         }
@@ -203,6 +213,7 @@ namespace HallowTasks
         public readonly List<string[]> Notes = new List<string[]>();   // the quiet in-game alerts of this session: time, title, text
         public readonly StartupStore Store; readonly IStartupSource startupSrc;
         public readonly HungWatch Hung = new HungWatch(); public readonly BoostEngine Boost;   // 1.4
+        public readonly RecentStore Recent = new RecentStore(); public readonly GrowthWatch Growth = new GrowthWatch();   // 1.10: the last 30 minutes, and memory that keeps growing - in memory only
         readonly List<string> log = new List<string>();
         public readonly int SelfPid = Process.GetCurrentProcess().Id;
         public string WindowsDir { get { return sampler.WindowsDir; } }
@@ -279,15 +290,18 @@ namespace HallowTasks
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 Sample s = null; try { s = Take(); } catch (Exception e) { Log("sample failed: " + e.Message); }
-                ui.BeginInvoke(new Action(() => { sampling = false; if (s != null && !quitting && (Last == null || s.At >= Last.At)) Apply(s); }));
+                ui.BeginInvoke(new Action(() => { sampling = false; if (s != null && !quitting && (Last == null || Newer(s.At, Last.At))) Apply(s); }));
             });
         }
+        // a sample that was overtaken by a newer one is dropped; one that is much "older" means the clock was set back (autumn), so it counts (1.10)
+        public static bool Newer(DateTime at, DateTime last) { return at >= last || (last - at).TotalSeconds > 30; }
         // --snap and tests: a sample right now, on this thread
         public void SampleNow() { Apply(Take()); }
         DateTime lastTakeAt = DateTime.MinValue;
         // the very first sample has no CPU numbers yet (they are the difference to the one before): never a cached answer (1.2.1)
         Sample firstTake; bool tookAny;
         Sample Take() { lock (sampleLock) { var s = sampler.Take(); lastTakeAt = DateTime.Now; if (!tookAny) { tookAny = true; firstTake = s; } return s; } }
+        public void SnapRecent(bool grow) { var f = sampler as FakeSampler; if (f != null) FakeRecent.Fill(this, f, DateTime.Now, grow); }
         public void SnapGame(bool on) { var f = sampler as FakeSampler; if (f != null) f.GameOn = on; }
         void Apply(Sample s)
         {
@@ -300,10 +314,16 @@ namespace HallowTasks
             var game = GameDetect.Find(s.Procs, ExtraGames, HubPlaying);
             SetGame(game);
             Watch.Push(Groups, game, s.At);
-            Push(s.Sys);
+            Push(s.Sys, s.At);
             // History: the point, Overlay's live numbers while you play, the 24-hour log, the quiet alerts
             // (a sample taken only for Remote / Hub while History in the tray is off isn't kept)
-            var hp = Active || S.HistoryInTray || HistLog != null ? Hist.Add(s, Groups, game, GameTitle) : null;
+            bool keep = Active || S.HistoryInTray || HistLog != null;
+            var hp = keep ? Hist.Add(s, Groups, game, GameTitle) : null;
+            if (keep)
+            {   // 1.10: "What was that?" and the memory growth watch, from this same sample
+                Recent.Add(s.At, s.Sys, Groups, game); Growth.Push(Groups, game, ExtraGames, sampler.WindowsDir, SelfPid, s.At);
+                if (S.GrowthNotes) foreach (var x in Growth.NewOnes(game)) QuietNote(x.Title + " keeps using more memory", x.Text(false) + ".");
+            }
             if (game != null && !SnapMode && !TaskSettings.Fake && (s.At - overlayAt).TotalSeconds >= 1.9)
             {
                 overlayAt = s.At; var o = HistoryStore.ReadOverlay(Family.DataDir("Overlay"));
@@ -380,9 +400,10 @@ namespace HallowTasks
             }
             if (!running && Game != null) SetGame(null);
         }
-        void Push(SysStats s)
+        void Push(SysStats s, DateTime at)
         {
             Func<string, Ring> r = k => { Ring x; if (!History.TryGetValue(k, out x)) History[k] = x = new Ring(60); return x; };
+            r("at").Add(at.Ticks);   // 1.10: when each point of the graphs was taken
             r("cpu").Add(s.Cpu);
             for (int i = 0; i < s.Cores.Length; i++) r("core" + i).Add(s.Cores[i]);
             r("gpu3d").Add(s.Gpu3D); r("gpuenc").Add(s.GpuEncode); r("gpudec").Add(s.GpuDecode); r("gpucopy").Add(s.GpuCopy);
@@ -896,6 +917,7 @@ namespace HallowTasks
             d["look"] = Program.Light ? "light" : "dark"; d["history"] = Hist.Count; d["historyInTray"] = S.HistoryInTray; d["historyLog"] = S.HistoryLog; d["alerts"] = S.Alerts;
             d["efficiency"] = Eco.On.Count; d["preciseNetwork"] = Net.On; d["preciseDisk"] = Net.On && Net.DiskOn;   // 1.9
             d["notResponding"] = Hung.Count; d["boosted"] = Boost.Active; d["boostAuto"] = S.BoostAuto;   // 1.4
+            d["recentSamples"] = Recent.Count; d["memoryGrowing"] = Growth.Count;   // 1.10: counts only
             d["lastCrash"] = Crash.LastTime() == null ? null : Family.Time(Crash.LastTime().Value);
             if (TaskSettings.TestDir != null) { lock (log) d["log"] = log.ToArray(); d["notifications"] = Notifications; }
             return d;
@@ -1012,6 +1034,13 @@ namespace HallowTasks
                         if (fs != null) { if (arg.StartsWith("+")) fs.HungAlso.Add(arg.Substring(1)); else { fs.HungDemo = arg == "on"; if (arg == "off") fs.HungAlso.Clear(); } }
                         SampleNow(); return "ok " + Last.Procs.Count(p => p.Hung);
                     }
+                case "test-recent":   // 1.10: a made-up half hour ("grow": with an app whose memory climbs), then what the panel would say
+                    {
+                        if (arg.Length > 0) { SnapRecent(arg == "grow"); SampleNow(); }
+                        var run = Groups.Select(g => g.Key).ToList(); var gr = Growth.All();
+                        return "ok " + Family.Json(new Dictionary<string, object> { { "samples", Recent.Count }, { "bytes", Recent.Bytes() }, { "cpu", Recent.Top(DateTime.Now.AddMinutes(-15), By.Cpu, 3).Select(x => x.App.Title + "|" + (RecentText.Note(x.App, run) ?? "-")).ToList() }, { "growing", gr.Select(x => x.Title + "|" + x.Text(false)).ToList() } });
+                    }
+                case "test-ram": { var p = arg.Split(' '); ((FakeSampler)sampler).RamMb[p[0]] = int.Parse(p[1]); SampleNow(); return "ok " + Growth.Count; }
                 case "test-closer": return "ok " + Family.Json(((FakeGameCloser)Closer).Calls);
                 case "test-closer-deny": ((FakeGameCloser)Closer).Denied.Add(int.Parse(arg)); return "ok";
                 case "test-boostprofile":

@@ -35,6 +35,7 @@ namespace HallowTasks
         public FontWeight NameWeight { get { return G("Bold") is bool && (bool)G("Bold") ? FontWeights.SemiBold : FontWeights.Normal; } }
         public string Count { get { return (string)G("Count"); } }
         public string Tag { get { return (string)G("Tag"); } }
+        public string TagTip { get { return (string)G("TagTip"); } }
         public Brush TagFg { get { return (Brush)G("TagFg"); } }
         public Brush TagBg { get { return (Brush)G("TagBg"); } }
         public Visibility TagVis { get { return string.IsNullOrEmpty(Tag) ? Visibility.Collapsed : Visibility.Visible; } }
@@ -56,7 +57,7 @@ namespace HallowTasks
         public string Path { get { return (string)G("Path"); } }
         public Brush RowBg { get { return (Brush)G("RowBg"); } }
         public void SetIcon(ImageSource s) { if (Icon == s && v.ContainsKey("Icon")) return; Set("Icon", s); Notify("IconVis"); Notify("LetterVis"); }
-        public void SetTag(string t, string fg, string bg) { Set("Tag", t); Set("TagFg", fg == null ? null : Ui.R(fg)); Set("TagBg", bg == null ? null : Ui.R(bg)); Notify("TagVis"); }
+        public void SetTag(string t, string fg, string bg, string tip = null) { Set("Tag", t); Set("TagTip", tip); Set("TagFg", fg == null ? null : Ui.R(fg)); Set("TagBg", bg == null ? null : Ui.R(bg)); Notify("TagVis"); }
         void Notify(string n) { var h = PropertyChanged; if (h != null) h(this, new PropertyChangedEventArgs(n)); }
     }
 
@@ -87,7 +88,7 @@ namespace HallowTasks
                 "<TextBlock x:Name=\"chev\" Tag=\"chev\" DockPanel.Dock=\"Left\" Text=\"{Binding Chevron}\" Width=\"16\" Foreground=\"{DynamicResource Muted}\" VerticalAlignment=\"Center\" TextAlignment=\"Center\" FontSize=\"10\" Background=\"Transparent\" Cursor=\"Hand\"/>" +
                 "<Grid DockPanel.Dock=\"Left\" Width=\"16\" Height=\"16\" Margin=\"2,0,8,0\"><Image Source=\"{Binding Icon}\" Visibility=\"{Binding IconVis}\" Width=\"16\" Height=\"16\"/>" +
                 "<Border Visibility=\"{Binding LetterVis}\" CornerRadius=\"4\" Background=\"{DynamicResource TileBg}\"><TextBlock Text=\"{Binding Letter}\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TileText}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border></Grid>" +
-                "<Border DockPanel.Dock=\"Right\" Visibility=\"{Binding TagVis}\" Background=\"{Binding TagBg}\" CornerRadius=\"8\" Padding=\"7,1,7,2\" Margin=\"6,0,8,0\" VerticalAlignment=\"Center\"><TextBlock Text=\"{Binding Tag}\" Foreground=\"{Binding TagFg}\" FontSize=\"10.5\" FontWeight=\"SemiBold\"/></Border>" +
+                "<Border DockPanel.Dock=\"Right\" Visibility=\"{Binding TagVis}\" Background=\"{Binding TagBg}\" CornerRadius=\"8\" Padding=\"7,1,7,2\" Margin=\"6,0,8,0\" VerticalAlignment=\"Center\" ToolTip=\"{Binding TagTip}\"><TextBlock Text=\"{Binding Tag}\" Foreground=\"{Binding TagFg}\" FontSize=\"10.5\" FontWeight=\"SemiBold\"/></Border>" +
                 "<TextBlock DockPanel.Dock=\"Right\" Text=\"{Binding Count}\" Foreground=\"{DynamicResource Muted}\" FontSize=\"11.5\" VerticalAlignment=\"Center\" Margin=\"6,0,0,0\"/>" +
                 "<TextBlock Text=\"{Binding Name}\" FontWeight=\"{Binding NameWeight}\" VerticalAlignment=\"Center\" TextTrimming=\"CharacterEllipsis\"/>" +
                 "</DockPanel>" +

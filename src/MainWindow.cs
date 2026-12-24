@@ -127,7 +127,7 @@ namespace HallowTasks
         }
         void BuildPage()
         {
-            procView = null; perfView = null; timeline = null;
+            procView = null; perfView = null; timeline = null; whenBox = null; bigBox = null;
             switch (page)
             {
                 case "processes": content.Child = ProcessesPage(); break;
@@ -188,11 +188,11 @@ namespace HallowTasks
             chips.Clear();
             foreach (var f in new[] { "All", "Apps", "Background", "Windows", "Hallow" })
             {
-                var ff = f; var t = new ToggleButton { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 0), IsChecked = filter == f };
+                var ff = f; var t = new SwitchToggle { Content = f, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 0), IsChecked = filter == f };
                 t.Click += (s, e) => { filter = ff; foreach (var kv in chips) kv.Value.IsChecked = kv.Key == filter; RefreshProcesses(); };
                 chips[f] = t; chipRow.Children.Add(t);
             }
-            var treeBtn = new ToggleButton { Content = "Tree", Style = Ui.S("Chip"), Margin = new Thickness(8, 0, 0, 0), IsChecked = c.S.TreeView, ToolTip = "Tree view: every process under the one that started it (parent \u2192 children), with End tree. Off: grouped by app, like Task Manager." };
+            var treeBtn = new SwitchToggle { Content = "Tree", Style = Ui.S("Chip"), Margin = new Thickness(8, 0, 0, 0), IsChecked = c.S.TreeView, ToolTip = "Tree view: every process under the one that started it (parent \u2192 children), with End tree. Off: grouped by app, like Task Manager." };
             treeBtn.Click += (s, e) => { c.S.TreeView = treeBtn.IsChecked == true; c.S.Save(); selKey = null; selChild = null; RefreshProcesses(); };
             chipRow.Children.Add(new Border { Width = 1, Height = 16, Background = Ui.R("LineDim"), Margin = new Thickness(4, 0, 0, 0) }); chipRow.Children.Add(treeBtn);
             top.Children.Add(chipRow);
@@ -364,6 +364,7 @@ namespace HallowTasks
             if (child ? p.Hung : g.Hung) r.SetTag("Not responding", "Red", "RedBg");   // 1.4
             else if (!child && g.IsGame || child && Known.IsGameName(p.Name, c.ExtraGames) || (child && c.Game != null && c.Game.Key == p.Key)) r.SetTag("Game", "Green", "GreenBg");
             else if (child ? Known.IsAntiCheat(p.Name) : g.IsAntiCheat) r.SetTag("Anti-cheat", "Amber", "AmberBg");
+            else if ((child ? c.Growth.Of(p) : c.Growth.Of(g)) != null) r.SetTag("Memory growing", "Amber", "AmberBg", (child ? c.Growth.Of(p) : c.Growth.Of(g)).Text(child) + ".");   // 1.10
             else if (child ? c.EcoOn(p) : c.EcoOn(g)) r.SetTag("Efficiency", "Green", "GreenBg");
             else if (child ? p.Signed == false && p.Path != null : g.Signed == false && g.Category != "Hallow") r.SetTag("Not signed", "Amber", "AmberBg");
             else r.SetTag(null, null, null);
@@ -398,11 +399,12 @@ namespace HallowTasks
                 tip.Children.Add(Ui.Muted("Sorted by Impact - CPU + 0.8 × GPU + disk + memory, an estimate of what's slowing your PC. Click a column to sort by it. Hallow Tasks never touches games or anti-cheat, and never ends anything without asking.", 11.5));
                 details.Child = tip; detailsFor = null; return;
             }
-            var key = g.Key + "|" + selChild;
+            var grow = p != null ? c.Growth.Of(p) : c.Growth.Of(g);   // 1.10: memory that keeps growing
+            var key = g.Key + "|" + selChild + (grow == null ? "" : "|grows");
             var x = p ?? g.Main;
             if (detailsFor == key && detailsNums != null)
             {   // same selection: just the numbers
-                detailsNums.Text = Nums(g, p); return;
+                detailsNums.Text = Nums(g, p); if (grow != null && detailsGrow != null) detailsGrow.Text = GrowText(g, p, grow); return;
             }
             detailsFor = key;
             var dock = new DockPanel();
@@ -429,6 +431,12 @@ namespace HallowTasks
             }
             detailsNums = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), Margin = new Thickness(0, 6, 0, 0), Text = Nums(g, p), TextTrimming = TextTrimming.CharacterEllipsis };
             left.Children.Add(detailsNums);
+            detailsGrow = null;
+            if (grow != null)
+            {
+                detailsGrow = Ui.T(GrowText(g, p, grow), 12.5, true, Ui.R("Amber")); detailsGrow.Margin = new Thickness(0, 8, 0, 2); left.Children.Add(detailsGrow);
+                left.Children.Add(Ui.Muted(Growing.Advice(why == null), 11.5));
+            }
             // 1.6: End task (or Close game / Close for a Not responding app) is the one strong button; the rest are quiet, and the
             // rare ones (Open file location, Search online, Scan with Defender, Copy details) are in the "More" menu
             var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, MaxWidth = 500 };
@@ -449,7 +457,8 @@ namespace HallowTasks
             DockPanel.SetDock(btns, Dock.Right); dock.Children.Add(btns); dock.Children.Add(left);
             details.Child = dock;
         }
-        string detailsFor; TextBlock detailsNums;
+        string detailsFor; TextBlock detailsNums, detailsGrow;
+        static string GrowText(AppGroup g, ProcInfo p, Growing x) { return x.Text(p != null) + "." + (p == null && g.Members.Count > 1 ? " It's one of its processes: " + x.Name + ", PID " + x.Pid + "." : ""); }
         static string Nums(AppGroup g, ProcInfo p)
         {
             if (p != null) return "CPU " + Fmt.Pct(p.Cpu) + "  ·  RAM " + Fmt.Bytes(p.Ram) + "  ·  GPU " + Fmt.Pct(p.Gpu) + " (" + (p.GpuMem > 0 ? Fmt.Bytes(p.GpuMem) : "0 MB") + ")  ·  disk " + Fmt.Rate(p.DiskRead + p.DiskWrite) + (p.NetSend >= 0 ? "  ·  net \u2191" + Fmt.Bits(p.NetSend) + " \u2193" + Fmt.Bits(p.NetRecv) : "") + "  ·  power " + ImpactCalc.Power(p.Cpu, p.Gpu, p.DiskRead + p.DiskWrite).ToLowerInvariant();

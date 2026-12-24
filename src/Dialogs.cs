@@ -83,7 +83,7 @@ namespace HallowTasks
             var grid = new WrapPanel(); var boxes = new List<CheckBox>();
             for (int i = 0; i < Math.Min(cores, 64); i++)
             {
-                var cb = new CheckBox { Content = new TextBlock { Text = "CPU " + i, FontFamily = Ui.Mono, FontSize = 11.5 }, IsChecked = (mask >> i & 1) == 1, Style = Ui.S("Tick"), Width = 96, Margin = new Thickness(0, 2, 6, 2) };
+                var cb = new SwitchBox { Content = new TextBlock { Text = "CPU " + i, FontFamily = Ui.Mono, FontSize = 11.5 }, IsChecked = (mask >> i & 1) == 1, Style = Ui.S("Tick"), Width = 96, Margin = new Thickness(0, 2, 6, 2) };
                 boxes.Add(cb); grid.Children.Add(cb);
             }
             sp.Children.Add(grid);

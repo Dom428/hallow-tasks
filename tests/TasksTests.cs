@@ -2,6 +2,7 @@
 // made-up processes; startup Disable/Restore on a fake HKCU key; READ-ONLY real sampling; kill / priority / affinity only on
 // Dummy.exe children this test starts itself (never a real process); the family pipe of a test copy with made-up processes.
 //   tests\TasksTests.exe              everything above
+//   tests\TasksTests.exe --v110       only the 1.10 tests (What was that?, the memory growth watch)
 //   tests\TasksTests.exe --overhead   only the real sampler: how long a sample takes (read-only)
 using System;
 using System.Collections.Generic;
@@ -27,7 +28,8 @@ namespace HallowTasks.Tests
             Environment.SetEnvironmentVariable("HALLOW_TASKS_TESTDIR", Dir);
             // v1.2: a 5-minute kill timeout - a stuck suite fails instead of hanging
             new Thread(() => { Thread.Sleep(TimeSpan.FromMinutes(5)); Console.WriteLine("FAIL the suite took more than 5 minutes - stopped"); Console.WriteLine(pass + " passed, " + (fail + 1) + " failed"); Environment.Exit(3); }) { IsBackground = true }.Start();
-            try { Lists(); Groups(); Impact(); Detect(); Panel(); Keeper(); SafetyRules(); StartupBits(); StartupStoreTest(); Family(); Formats(); V11(); V12(); RealSampling(); RealControl(); PipeAndApp(); RealCopy(); V12Pipe(); V13(); V14(); V15(); V17(); V18(); V19(); if (!args.Contains("--quick")) OverheadCopy(); }
+            if (args.Contains("--v110")) { try { V110(); } catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); } try { Directory.Delete(Dir, true); } catch { } Console.WriteLine(pass + " passed, " + fail + " failed"); return fail == 0 ? 0 : 1; }
+            try { Lists(); Groups(); Impact(); Detect(); Panel(); Keeper(); SafetyRules(); StartupBits(); StartupStoreTest(); Family(); Formats(); V11(); V12(); RealSampling(); RealControl(); PipeAndApp(); RealCopy(); V12Pipe(); V13(); V14(); V15(); V17(); V18(); V19(); V110(); if (!args.Contains("--quick")) OverheadCopy(); }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\HallowTasks")) if (k != null && k.SubKeyCount == 0 && k.ValueCount == 0) { k.Close(); Registry.CurrentUser.DeleteSubKey(@"Software\HallowTasks", false); } } catch { }
             try { if (Directory.Exists(Dir)) Directory.Delete(Dir, true); } catch { }

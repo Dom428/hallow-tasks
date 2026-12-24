@@ -38,7 +38,7 @@ namespace HallowTasks
                 i++; var g = r.Group; var key = g.Key;
                 var row = BoostGrid(); row.MinHeight = 40;
                 var bg = Ui.ListRow(row);
-                var sel = new CheckBox { IsChecked = boostSel.Contains(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), IsEnabled = r.CanClose, ToolTip = r.CanClose ? "Pick it for Close selected" : r.Note };
+                var sel = new SwitchBox { IsChecked = boostSel.Contains(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), IsEnabled = r.CanClose, ToolTip = r.CanClose ? "Pick it for Close selected" : r.Note };
                 sel.Click += (s, e) => { if (sel.IsChecked == true) boostSel.Add(key); else boostSel.Remove(key); };
                 row.Children.Add(sel);
                 var name = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -78,7 +78,7 @@ namespace HallowTasks
                             if (!c.S.CloseNoConfirm && !Dialogs.Confirm(this, "End " + g.Title + " now?", "Unsaved work in it is lost. It ends right away - no waiting." + again + " Your game, anti-cheat, launchers, Windows and Hallow are never touched.", "Close now", true)) return;
                             Act(c.BoostClose(g, reopen), g.Title + " closed.");
                         }));
-                        var ro = new CheckBox { Content = Ui.Muted("reopen after", 11.5), IsChecked = boostReopen.Contains(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), ToolTip = "Start it again after the game (from its own program file, the same way it was started)." };
+                        var ro = new SwitchBox { Content = Ui.Muted("reopen after", 11.5), IsChecked = boostReopen.Contains(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), ToolTip = "Start it again after the game (from its own program file, the same way it was started)." };
                         ro.Click += (s, e) => { if (ro.IsChecked == true) boostReopen.Add(key); else boostReopen.Remove(key); };
                         acts.Children.Add(ro);
                     }

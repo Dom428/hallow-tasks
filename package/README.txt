@@ -25,6 +25,11 @@ WHAT IT DOES
   BattlEye, Vanguard and others) are never touched: "Anti-cheat - leave alone".
 - Performance: live graphs for CPU (or one per core), GPU (3D, video encode / decode, copy),
   memory, GPU memory, disk and network.
+- What was that? beside the Performance graphs: point at a moment in the last 60 seconds or the last
+  5 / 15 / 30 minutes to see which apps were using the PC then, also ones that have closed since,
+  and the biggest in the last 5 / 15 / 30 minutes. In memory only, never written to disk.
+- Memory that keeps growing (a likely leak) is marked in Processes and said in plain words. Never
+  games, anti-cheat or Windows, and nothing is ended by itself.
 - History - what spiked my PC: a rolling hour of each app's CPU, GPU, RAM and disk, a timeline,
   and which apps spiked and when. While you play it marks the stutter moments (from Hallow
   Overlay's live numbers when it runs, otherwise CPU / GPU peaks) and what else was busy then.
@@ -59,6 +64,16 @@ GOOD TO KNOW
   Disk column shows Windows' I/O counters (file and device I/O).
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
+
+WHAT'S NEW IN 1.10
+- What was that? On the Performance page, point at a moment on any graph (the last 60 seconds, or 5 / 15 /
+  30 minutes) and see which apps were using the CPU, GPU, memory or disk then - also ones that have
+  closed since. Click to keep the moment. Next to it: the biggest in the last 5 / 15 / 30 minutes.
+  It stays in memory only (about 1 MB at most) and takes no extra samples.
+- Memory that keeps growing: an app whose memory climbs steadily for 20 minutes or longer is marked
+  "Memory growing", with how much, how long and what helps. No pop-up; Settings can turn on one
+  quiet note through Hallow Hub.
+- Switches, tabs and option buttons work for screen readers and other accessibility tools
 
 WHAT'S NEW IN 1.9
 - Real disk bytes per app: with Settings > "Precise network and disk (needs admin)" on (the old
