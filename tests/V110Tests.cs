@@ -173,7 +173,7 @@ namespace HallowTasks.Tests
             using (var ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\"Sort\":\"ram\",\"HistoryInTray\":true}")))
             { var old = (TaskSettings)new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(TaskSettings)).ReadObject(ms); Ok(old.Sort == "ram" && !old.GrowthNotes && old.HungNotes, "settings: a 1.9 file still loads, the new one off"); }
             var zip = new[] { new GhAsset { Name = "Hallow.Tasks.zip" } }; Func<string, bool> newer = tag => Updater.IsNewer(new GhRelease { Tag = tag, Assets = zip });
-            Ok(!newer("v1.9") && !newer("v1.9.9") && !newer("v1.10") && !newer("v1.10.0") && newer("v1.10.1") && newer("v1.11") && newer("v2.0") && new GhRelease { Tag = "v1.10" }.Version > new GhRelease { Tag = "v1.9" }.Version && Updater.Ver(new GhRelease { Tag = "v1.10" }.Version) == "1.10", "updates: 1.10 is newer than 1.9 (numbers, not text)");
+            Ok(!newer("v1.9") && !newer("v1.9.9") && !newer("v1.11") && !newer("v1.11.0") && newer("v1.11.1") && newer("v1.12") && newer("v2.0") && new GhRelease { Tag = "v1.10" }.Version > new GhRelease { Tag = "v1.9" }.Version && Updater.Ver(new GhRelease { Tag = "v1.10" }.Version) == "1.10", "updates: 1.10 is newer than 1.9 (numbers, not text)");
         }
 
         static void Walk(object o, List<object> into)
@@ -210,6 +210,14 @@ namespace HallowTasks.Tests
                     ok(graph("cpu").Pin != null, "window: a click in the biggest list goes to that moment");
                     ok(Words(w).Contains("updsvc") && Words(w).Contains("Memory grew from"), "window: growing memory is said beside the graphs");
                     w.Show("processes"); w.SnapSelect("exe:updsvc", false); w.Refresh(); ok(Words(w).Contains("Memory grew from") && Words(w).Contains("It may be leaking memory"), "window: and in the app's details");
+                    // 1.11: the bar on the left - every page has an icon and a name, and they all fit in the smallest window (600 high, less its title bar)
+                    w.Show("services"); Snap.Save(w, Path.Combine(Dir, "v111.png"), 1000, 560); var ro = new List<object>(); Walk(w.Content, ro); var rail = ro.OfType<Rail>().Single(); var rb = ro.OfType<RailButton>().OrderBy(b => b.TranslatePoint(new Point(0, 0), rail).Y).ToList();
+                    ok(rb.Count == MainWindow.Pages.Length && rb.All(b => b.Icon != null && MainWindow.Pages.Any(p => p[1].Equals(b.Content) && p[1] == System.Windows.Automation.AutomationProperties.GetName(b))), "bar: every page has its icon and its name");
+                    var tops = rb.Select(b => b.TranslatePoint(new Point(0, 0), rail).Y).ToList();
+                    ok(tops[0] >= 50 && Enumerable.Range(1, rb.Count - 1).All(i => tops[i] >= tops[i - 1] + rb[i - 1].ActualHeight) && tops.Last() + rb.Last().ActualHeight <= 560 && rb.All(b => b.ActualHeight >= 34), "bar: all of them fit in the smallest window, none over another");
+                    ok(rb.Where(b => b.IsChecked == true).Select(b => (string)b.Content).SequenceEqual(new[] { "Services" }), "bar: only the open page is marked");
+                    rb.First(b => "Settings".Equals(b.Content)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); ok(rb.Where(b => b.IsChecked == true).Select(b => (string)b.Content).SequenceEqual(new[] { "Settings" }), "bar: a click opens that page");
+                    w.Show("processes"); w.SnapSelect("exe:updsvc", false); w.Refresh();
                     c.SnapRecent(false); c.SampleNow(); w.Refresh(); ok(!Words(w).Contains("Memory grew from"), "window: and gone when it isn't so any more");
                 }
                 catch (Exception e) { err = e.ToString(); }

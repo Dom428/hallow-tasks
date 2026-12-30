@@ -18,6 +18,10 @@ your PC, closes an app that is Not responding and starts / stops **Game boost** 
 own rules (never Windows, your game or anti-cheat), checked again here at the moment it acts.
 1.8.1: the search boxes' typed text starts next to the magnifying glass again (text boxes applied their inner spacing twice).
 
+1.11: **A new look** - neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left (hover for the
+name; Settings at its bottom). The search boxes are at the top left of their lists now, and an update waiting to be installed shows
+its button at the bottom right. Nothing else works differently.
+
 1.10: **What was that?** - the PC just stuttered and whatever did it is gone? Point at that moment on any **Performance** graph
 (the last 60 seconds, or 5 / 15 / 30 minutes) to see which apps were using the CPU, GPU, memory or disk then - also ones that have
 closed since - next to the **biggest in the last 5 / 15 / 30 minutes**. And **memory that keeps growing** is noticed and said in

@@ -339,7 +339,7 @@ namespace HallowTasks
                 Func<string, string, Border> box = (text, color) =>
                 {
                     var t = Ui.T(text, 12.5, false, Ui.R("Text")); t.TextWrapping = TextWrapping.Wrap;
-                    return new Border { Background = Ui.R(color + "Bg"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 4, 0, 8), Child = t };
+                    return new Border { Background = Ui.R(color + "Bg"), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 4, 0, 8), Child = t };
                 };
                 int count = run.Targets().Count; string them = count <= 1 ? run.Game.Name : run.Game.Name + " and its own helpers (" + count + " processes)";
                 if (run.Instant && st == GameCloseRun.State.Ready)
@@ -351,7 +351,7 @@ namespace HallowTasks
                     CheckBox never = null;
                     if (run.NeverAsk != null)
                     {
-                        never = new SwitchBox { Content = Ui.Muted("Don't ask again (Settings > Games can turn it back on)", 11.5), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                        never = new SwitchBox { Style = Ui.S("Box"), Content = Ui.Muted("Don't ask again (Settings > Games can turn it back on)", 11.5), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
                         sp.Children.Add(never);
                     }
                     var row = buttons(); var cancel = Ui.Ghost("Cancel", () => w.Close()); row.Children.Add(cancel);

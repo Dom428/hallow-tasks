@@ -1,5 +1,5 @@
-﻿// Hallow Tasks main window: the page tabs on top (Processes, What's slowing my game, Game boost, Performance, History, Startup,
-// Services; Settings is the gear), the open page, and a slim status bar. The window asks for samples only while it's visible and not minimized. The other pages are in
+﻿// Hallow Tasks main window: the pages as icons in a bar on the left (Processes, What's slowing my game, Game boost, Performance, History, Startup,
+// Services; Settings at its bottom), the open page, and a slim status bar. The window asks for samples only while it's visible and not minimized. The other pages are in
 // Pages.cs.
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,7 @@ namespace HallowTasks
     {
         readonly Controller c;
         string page = "processes";
-        readonly Dictionary<string, Button> nav = new Dictionary<string, Button>();
+        readonly Dictionary<string, RailButton> nav = new Dictionary<string, RailButton>();
         Border content; TextBlock sayText, meter; Button updateBtn; DispatcherTimer sayTimer;
         public bool Exiting;
         public static readonly string[][] Pages = {
@@ -47,67 +47,40 @@ namespace HallowTasks
         }
         void UpdateActive() { if (!Snap.On) c.SetActive(IsVisible && WindowState != WindowState.Minimized); }
 
-        // 1.6 (the Hallow Hub 2.28 look): the pages as text tabs on top (the accent underline on the open one), Settings as a gear on the
-        // right, the open page full size under them, and a slim status bar at the bottom
-        public static string TabLabel(string id)
-        {
-            switch (id) { case "game": return "GAME"; case "startup": return "STARTUP"; default: var p = Pages.FirstOrDefault(x => x[0] == id); return p == null ? id.ToUpperInvariant() : p[1].ToUpperInvariant(); }
-        }
-        Button gearBtn; TextBlock brandWord; readonly List<Button> tabBtns = new List<Button>();
+        // 1.11 (the Graphite look): the pages as icons in a slim bar on the left (Rail.cs) with Settings at its bottom, the open page beside
+        // it, and a slim status bar at the bottom (an update waiting to be installed shows its button there)
         public void Rebuild()
         {
             Ui.Restyle(this);
             var root = new DockPanel();
-            // ---- top bar: logo, page tabs; Update (when there is one) and Settings on the right
-            var top = new Border { BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1) };
-            var head = new DockPanel { Margin = new Thickness(20, 0, 12, 0), Height = 56 };
-            var brand = (StackPanel)Ui.Header("TASKS", 16); brand.VerticalAlignment = VerticalAlignment.Center; brand.Margin = new Thickness(0, 0, 18, 0); brand.ToolTip = "Hallow Tasks - a better Task Manager";
-            brandWord = (TextBlock)brand.Children[brand.Children.Count - 1];
-            DockPanel.SetDock(brand, Dock.Left); head.Children.Add(brand);
-            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            updateBtn = Ui.Btn("Update", () => c.InstallUpdate(), true); updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible; updateBtn.Margin = new Thickness(0, 0, 8, 0);
-            if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + Updater.Ver(c.PendingUpdate.Version);
-            right.Children.Add(updateBtn);
-            gearBtn = new Button { Content = "Settings", Tag = "icon", Width = 36, Height = 36, Padding = new Thickness(0), Style = Ui.S("Ghost"), ToolTip = "Settings" };
-            gearBtn.Click += (s, e) => Show("settings"); right.Children.Add(gearBtn);
-            DockPanel.SetDock(right, Dock.Right); head.Children.Add(right);
-            var tabs = new StackPanel { Orientation = Orientation.Horizontal, ClipToBounds = true };
-            nav.Clear(); tabBtns.Clear();
+            ImageSource logo = null; try { logo = Ui.AppIcon(); } catch { }
+            var rail = new Rail(logo, "Hallow Tasks - a better Task Manager"); DockPanel.SetDock(rail, Dock.Left); root.Children.Add(rail);
+            nav.Clear();
             foreach (var p in Pages)
             {
-                var id = p[0]; if (id == "settings") continue;
-                var b = new Button { Style = Ui.S("Tab"), Content = TabLabel(id), ToolTip = p[1] };
+                var id = p[0]; var b = new RailButton(p[1], p[2], p[1]);
                 b.Click += (s, e) => Show(id);
-                tabs.Children.Add(b); nav[id] = b; tabBtns.Add(b);
+                if (id == "settings") rail.End.Children.Add(b); else rail.Pages.Children.Add(b);
+                nav[id] = b;
             }
-            head.Children.Add(tabs);
-            top.Child = head;
-            DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
+            updateBtn = Ui.Btn("Update", () => c.InstallUpdate(), true); updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible;
+            updateBtn.Margin = new Thickness(0, 0, 16, 0); updateBtn.Padding = new Thickness(12, 3, 12, 4); updateBtn.VerticalAlignment = VerticalAlignment.Center;
+            if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + Updater.Ver(c.PendingUpdate.Version);
             // ---- the slim status bar: what just happened on the left, the live numbers on the right
-            var bar = new DockPanel { Height = 30 };
-            var ver = Ui.Muted("v" + Program.Version, 11); ver.VerticalAlignment = VerticalAlignment.Center; ver.Margin = new Thickness(0, 0, 16, 0); ver.ToolTip = "Hallow Tasks " + Program.Version + " - no admin needed";
+            var bar = new DockPanel { Height = 34 };
+            var ver = Ui.Muted("v" + Program.Version, 11); ver.VerticalAlignment = VerticalAlignment.Center; ver.Margin = new Thickness(0, 0, 24, 0); ver.ToolTip = "Hallow Tasks " + Program.Version + " - no admin needed";
             DockPanel.SetDock(ver, Dock.Right); bar.Children.Add(ver);
             meter = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
             DockPanel.SetDock(meter, Dock.Right); bar.Children.Add(meter);
-            sayText = new TextBlock { FontSize = 12, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            DockPanel.SetDock(updateBtn, Dock.Right); bar.Children.Add(updateBtn);
+            sayText = new TextBlock { FontSize = 12, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             bar.Children.Add(sayText);
-            var barWrap = new Border { BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bar };
-            DockPanel.SetDock(barWrap, Dock.Bottom); root.Children.Add(barWrap);
+            DockPanel.SetDock(bar, Dock.Bottom); root.Children.Add(bar);
             content = new Border(); root.Children.Add(content);
             Content = root;
-            SizeChanged -= OnSize; SizeChanged += OnSize; Fit(ActualWidth > 0 ? ActualWidth : Width);
             Show(page);
         }
-        void OnSize(object s, SizeChangedEventArgs e) { Fit(e.NewSize.Width); }
-        // narrow windows: tighter tabs, then the logo word goes (the icon stays) - the tabs never clip
-        public void Fit(double width)
-        {
-            if (double.IsNaN(width) || width <= 0) return;
-            var pad = width < 1080 ? 8.0 : width < 1180 ? 10 : 12;
-            foreach (var b in tabBtns) b.Padding = new Thickness(pad, 0, pad, 0);
-            if (brandWord != null) brandWord.Visibility = width < 1040 && updateBtn != null && updateBtn.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        }
-        public void ShowUpdate(string label) { if (updateBtn == null) return; updateBtn.Content = label; updateBtn.Visibility = Visibility.Visible; Fit(ActualWidth); }
+        public void ShowUpdate(string label) { if (updateBtn == null) return; updateBtn.Content = label; updateBtn.Visibility = Visibility.Visible; }
         public void Say(string text)
         {
             if (sayText == null) return; sayText.Text = text ?? "";
@@ -119,8 +92,7 @@ namespace HallowTasks
         {
             id = PageId(id) ?? "processes";
             page = id;
-            foreach (var kv in nav) kv.Value.Tag = kv.Key == id ? "on" : null;
-            if (gearBtn != null) gearBtn.Background = Ui.R(id == "settings" ? "PanelHi" : "Heat0");
+            foreach (var kv in nav) kv.Value.IsChecked = kv.Key == id;
             if (id == "startup" && c.StartupItems == null) c.RefreshStartup();
             if (id == "services" && c.ServiceList == null) c.RefreshServices();
             BuildPage();
@@ -172,18 +144,18 @@ namespace HallowTasks
         FrameworkElement ProcessesPage()
         {
             var dock = new DockPanel { Margin = new Thickness(24, 16, 24, 12) }; procView = dock; detailsFor = null;
-            // top: title, quiet filter chips, search
+            // top: title, search, quiet filter chips
             var top = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
             var title = Ui.T("Processes", 22, true); title.VerticalAlignment = VerticalAlignment.Center; title.Margin = new Thickness(0, 0, 18, 0); title.TextWrapping = TextWrapping.NoWrap;
             DockPanel.SetDock(title, Dock.Left); top.Children.Add(title);
             search = Ui.Field(searchText, 240); search.ToolTip = "Search by name, publisher, path or PID (Ctrl+F)"; search.Padding = new Thickness(32, 0, 10, 0);
             search.TextChanged += (s, e) => { searchText = search.Text; RefreshProcesses(); };
-            var sbox = new Grid { Width = 240, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center }; sbox.Children.Add(search);
+            var sbox = new Grid { Width = 240, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center }; sbox.Children.Add(search);
             var si = Icons.Make("magnifying-glass", 12, Ui.R("Muted")); si.HorizontalAlignment = HorizontalAlignment.Left; si.Margin = new Thickness(12, 0, 0, 0); si.IsHitTestVisible = false; sbox.Children.Add(si);
             var hint = Ui.Muted("Search processes", 12.5); hint.Margin = new Thickness(33, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false;
             hint.Visibility = searchText.Length == 0 ? Visibility.Visible : Visibility.Collapsed; search.TextChanged += (s, e) => hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             sbox.Children.Add(hint);
-            DockPanel.SetDock(sbox, Dock.Right); top.Children.Add(sbox);
+            DockPanel.SetDock(sbox, Dock.Left); top.Children.Add(sbox);
             var chipRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             chips.Clear();
             foreach (var f in new[] { "All", "Apps", "Background", "Windows", "Hallow" })
@@ -199,11 +171,11 @@ namespace HallowTasks
             DockPanel.SetDock(top, Dock.Top); dock.Children.Add(top);
 
             // bottom: the details strip of the selected row
-            details = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(18, 14, 16, 12), Margin = new Thickness(0, 12, 0, 0) };
+            details = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 14, 16, 12), Margin = new Thickness(0, 12, 0, 0) };
             DockPanel.SetDock(details, Dock.Bottom); dock.Children.Add(details);
 
             // the table: quiet column headers (the totals above each name), then the rows
-            var table = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(6, 4, 6, 6) };
+            var table = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(6, 4, 6, 6) };
             var tdock = new DockPanel();
             var hg = (Grid)System.Windows.Markup.XamlReader.Parse("<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">" + ProcessColumns.ColDefs() + "</Grid>");
             hg.Margin = new Thickness(0, 0, 10, 4);

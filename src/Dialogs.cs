@@ -77,7 +77,7 @@ namespace HallowTasks
         {
             var w = Make("Hallow Tasks", 460, null); var sp = Body(w);
             sp.Children.Add(Ui.T("Which CPUs may " + name + " use?", 16, true, null, 8));
-            var warn = new Border { Background = Ui.R("AmberBg"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 12),
+            var warn = new Border { Background = Ui.R("AmberBg"), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 12),
                 Child = Ui.T("Careful: fewer CPUs makes the program slower, and it can stutter or hang. Never needed for games - and never change a game's or anti-cheat's affinity (Hallow Tasks won't). It lasts until the program closes.", 12, false, Ui.R("Text")) };
             sp.Children.Add(warn);
             var grid = new WrapPanel(); var boxes = new List<CheckBox>();

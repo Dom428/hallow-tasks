@@ -62,9 +62,9 @@ namespace HallowTasks
             double w = ActualWidth, h = ActualHeight; if (w < 4 || h < 4) return;
             var bg = Ui.R("GraphBg"); var grid = new Pen(Ui.R("GraphGrid"), 1); grid.Freeze();
             // 1.6: a calm rounded well, no frame; faint horizontal lines only
-            dc.DrawRoundedRectangle(bg, null, new Rect(0, 0, w, h), 6, 6);
-            for (int i = 1; i < 4; i++) { double y = Math.Round(h * i / 4) + 0.5; dc.DrawLine(grid, new Point(6, y), new Point(w - 6, y)); }
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), 6, 6));
+            dc.DrawRoundedRectangle(bg, null, new Rect(0, 0, w, h), 9, 9);
+            for (int i = 1; i < 4; i++) { double y = Math.Round(h * i / 4) + 0.5; dc.DrawLine(grid, new Point(9, y), new Point(w - 9, y)); }
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), 9, 9));
             double max = Max;
             if (max <= 0) { max = MinScale; foreach (var l in Lines) { if (Ranged) { if (l.Range != null) foreach (var p in l.Range) max = Math.Max(max, p.V); } else if (l.Data != null) max = Math.Max(max, l.Data.Max()); } max *= 1.1; }
             ShownMax = max;

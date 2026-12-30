@@ -47,14 +47,14 @@ namespace HallowTasks
             DockPanel.SetDock(head, Dock.Top); outer.Children.Add(head);
             var sub = Ui.Muted("Every Windows service in plain words. Hallow Tasks only changes what you click, asks first, and can undo it.", 12.5, 12); sub.TextWrapping = TextWrapping.NoWrap; sub.TextTrimming = TextTrimming.CharacterEllipsis;
             DockPanel.SetDock(sub, Dock.Top); outer.Children.Add(sub);
-            // ---- filters, Refresh, search
+            // ---- search, filters, Refresh
             var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var sbox = new Grid { Width = 220, HorizontalAlignment = HorizontalAlignment.Right };
+            var sbox = new Grid { Width = 220, Margin = new Thickness(0, 0, 12, 0) };
             var field = Ui.Field(svcSearch, 220); field.ToolTip = "Search by name, what it does, publisher, app or PID"; field.Padding = new Thickness(32, 0, 10, 0);
             var si = Icons.Make("magnifying-glass", 12, Ui.R("Muted")); si.HorizontalAlignment = HorizontalAlignment.Left; si.Margin = new Thickness(12, 0, 0, 0); si.IsHitTestVisible = false;
             var hint = Ui.Muted("Search services", 12.5); hint.Margin = new Thickness(33, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false; hint.Visibility = svcSearch.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             sbox.Children.Add(field); sbox.Children.Add(si); sbox.Children.Add(hint);
-            DockPanel.SetDock(sbox, Dock.Right); bar.Children.Add(sbox);
+            DockPanel.SetDock(sbox, Dock.Left); bar.Children.Add(sbox);
             var chipsRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             foreach (var f in SvcFilters)
             {
@@ -73,8 +73,8 @@ namespace HallowTasks
             h(0, "Service", HorizontalAlignment.Left); h(1, "Publisher", HorizontalAlignment.Left); h(2, "Status", HorizontalAlignment.Left); h(3, "Startup", HorizontalAlignment.Left); h(4, "Recommendation", HorizontalAlignment.Right);
             var hwrap = new Border { Child = hdr, Margin = new Thickness(10, 12, 20, 2) };
             svcRows = new StackPanel { Margin = new Thickness(10, 0, 10, 10) };
-            svcStrip = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(8), Margin = new Thickness(10, 0, 10, 10), Padding = new Thickness(16, 12, 16, 12) };
-            var card = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10) };
+            svcStrip = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(12), Margin = new Thickness(10, 0, 10, 10), Padding = new Thickness(16, 12, 16, 12) };
+            var card = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16) };
             var cd = new DockPanel(); DockPanel.SetDock(hwrap, Dock.Top); cd.Children.Add(hwrap);
             DockPanel.SetDock(svcStrip, Dock.Bottom); cd.Children.Add(svcStrip);
             cd.Children.Add(Scroll(svcRows)); card.Child = cd; outer.Children.Add(card);

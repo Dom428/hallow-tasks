@@ -27,14 +27,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Tasks")]
 [assembly: AssemblyProduct("Hallow Tasks")]
 [assembly: AssemblyDescription("A better Task Manager, Hallow style")]
-[assembly: AssemblyVersion("1.10.0.0")]
-[assembly: AssemblyFileVersion("1.10.0.0")]
+[assembly: AssemblyVersion("1.11.0.0")]
+[assembly: AssemblyFileVersion("1.11.0.0")]
 
 namespace HallowTasks
 {
     public static class Program
     {
-        public const string Version = "1.10";
+        public const string Version = "1.11";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -68,8 +68,8 @@ namespace HallowTasks
         }
         public static string AccentHex = Accent.Default;
         public static bool Light; public static bool? ForceLight;   // ForceLight: --snap renders both
-        // the family console look: dark purple-black (or the family light palette - Look.cs), the Hallow accent (theme.json) swapped
-        // in, lilac secondaries. Every colour is a theme resource (Theme.xaml).
+        // the family console look: neutral black (or the family light palette - Look.cs), the Hallow accent (theme.json) swapped
+        // in. Every colour is a theme resource (Theme.xaml).
         public static void LoadTheme(Application app, TaskSettings st = null)
         {
             if (st == null) st = TaskSettings.Load();
@@ -98,10 +98,9 @@ namespace HallowTasks
             { w.Show(page); w.Refresh(); Snap.Save(w, F(page), 1300, 800); }
             // the processes list with Discord open and selected (the details strip), searched, and filtered
             w.Show("processes"); w.SnapSelect("discord", true); w.Refresh(); Snap.Save(w, F("processes-details"), 1300, 800);
-            // 1.6: the smallest window (1000 x 600): the tabs fit, nothing overlaps
-            w.Fit(1000);
-            foreach (var pg in new[] { "processes", "performance", "startup", "services", "boost" }) { w.Show(pg); w.Refresh(); Snap.Save(w, F(pg + "-narrow"), 1000, 600); }
-            w.Fit(1300); w.Show("processes"); w.Refresh();
+            // the smallest window (1000 x 600): the icons fit, nothing overlaps
+            foreach (var pg in new[] { "processes", "performance", "startup", "services", "boost", "game", "history", "settings" }) { w.Show(pg); w.Refresh(); Snap.Save(w, F(pg + "-narrow"), 1000, 600); }
+            w.Show("processes"); w.Refresh();
             w.SnapSearch("chrome"); w.Refresh(); Snap.Save(w, F("processes-search"), 1300, 800); w.SnapSearch("");
             w.SnapFilter("Hallow"); w.Refresh(); Snap.Save(w, F("processes-hallow"), 1300, 800); w.SnapFilter("All");
             w.SnapSelect("exe:sguard64", false); w.Refresh(); Snap.Save(w, F("processes-anticheat"), 1300, 800);
@@ -114,7 +113,7 @@ namespace HallowTasks
             c.Net.FakeOn(); c.Net.Feed("net 1000 4300:12000:2400000 4310:3000:150000 4100:9000:60000 4500:1000:820000 4700:2400000:30000 7000:40000:350000");
             c.Net.Feed("disk 1000 4300:65536:524288 4310:0:131072 5020:31457280:2097152 4700:0:6291456 7100:4194304:1048576 2210:1572864:0 4:262144:3145728"); c.SampleNow();
             w.Show("processes"); w.Refresh(); Snap.Save(w, F("processes-precise"), 1300, 800);
-            w.Fit(1000); w.Show("processes"); w.Refresh(); Snap.Save(w, F("processes-precise-narrow"), 1000, 600); w.Fit(1300);
+            w.Show("processes"); w.Refresh(); Snap.Save(w, F("processes-precise-narrow"), 1000, 600);
             w.Show("settings"); w.Refresh(); Snap.Save(w, F("settings-precise"), 1300, 0);   // the whole page (the card is below the fold)
             c.Net.Stop(); c.SampleNow(); w.Show("settings"); w.Refresh(); Snap.Save(w, F("settings-precise-off"), 1300, 0);
             // the game panel after lowering Wallpaper Engine and putting OBS in Efficiency mode
@@ -130,11 +129,10 @@ namespace HallowTasks
             w.SnapServices(null, "Can be set to Manual"); w.Show("services"); Snap.Save(w, F("services-filter-manual"), 1300, 800);
             c.Desk.Do("LGHUBUpdaterService", "type", "manual"); c.Desk.Do("Steam Client Service", "start", null); c.Desk.Do("MozillaMaintenance", "type", "disabled"); c.Desk.Do("MozillaMaintenance", "type", "manual"); c.RefreshServices();
             w.SnapServices("LGHUBUpdaterService", "All", true); w.Show("services"); Snap.Save(w, F("services-changes"), 1300, 800);
-            w.Fit(1000);
             w.SnapServices("DiagTrack"); w.Show("services"); Snap.Save(w, F("services-manual-narrow"), 1000, 600);
             w.SnapServices("Razer Synapse Service"); w.Show("services"); Snap.Save(w, F("services-dependents-narrow"), 1000, 600);
             w.SnapServices(null, "All", true); w.Show("services"); Snap.Save(w, F("services-changes-narrow"), 1000, 600);
-            w.Fit(1300); w.SnapServices(null);
+            w.SnapServices(null);
             var dsv = c.ServiceList.FirstOrDefault(x => x.Name == "DiagTrack");
             if (dsv != null)
             {
@@ -190,10 +188,10 @@ namespace HallowTasks
             // 1.10: "What was that?" - a moment kept on the 60 second graphs, 15 and 30 minutes, narrow; and an app whose memory keeps growing
             c.SnapRecent(false); w.SnapPerf(0, "disk", 25); w.Show("performance"); Snap.Save(w, F("whatwasthat-60s"), 1300, 800);
             w.SnapPerf(15, "cpu", 630); w.Show("performance"); Snap.Save(w, F("whatwasthat-15min"), 1300, 800);
-            w.Fit(1000); w.Show("performance"); Snap.Save(w, F("whatwasthat-narrow"), 1000, 600); w.Fit(1300);
+            w.Show("performance"); Snap.Save(w, F("whatwasthat-narrow"), 1000, 600);
             c.SnapRecent(true); c.SampleNow(); w.SnapPerf(30, "net", 630); w.Show("performance"); Snap.Save(w, F("whatwasthat-growing"), 1300, 1000);
             w.SnapPerf(0, null, 0); w.Show("processes"); w.SnapSelect("exe:updsvc", false); w.Refresh(); Snap.Save(w, F("processes-growing"), 1300, 800);
-            w.Fit(1000); w.Refresh(); Snap.Save(w, F("processes-growing-narrow"), 1000, 600); w.Fit(1300);
+            w.Refresh(); Snap.Save(w, F("processes-growing-narrow"), 1000, 600);
             c.SnapRecent(false); c.SampleNow(); w.SnapSelect("exe:notepad", false);
             // 1.5: Settings with the Games card (When closing a game / Confirm before closing)
             w.Show("settings"); w.Refresh(); Snap.Save(w, F("settings-full"), 1300, 2000);

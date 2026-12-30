@@ -65,8 +65,8 @@ namespace HallowTasks
     {
         // id, header, width (the name column takes the rest), right-aligned
         public static readonly string[][] Cols = {
-            new[] { "cpu", "CPU", "62" }, new[] { "ram", "Memory", "80" }, new[] { "gpu", "GPU", "58" }, new[] { "gpumem", "GPU mem", "76" },
-            new[] { "disk", "Disk", "80" }, new[] { "net", "Network", "84" }, new[] { "power", "Power", "80" }, new[] { "publisher", "Publisher", "150" }, new[] { "path", "Path", "200" } };
+            new[] { "cpu", "CPU", "58" }, new[] { "ram", "Memory", "80" }, new[] { "gpu", "GPU", "58" }, new[] { "gpumem", "GPU mem", "72" },
+            new[] { "disk", "Disk", "78" }, new[] { "net", "Network", "78" }, new[] { "power", "Power", "74" }, new[] { "publisher", "Publisher", "152" }, new[] { "path", "Path", "200" } };
         const string Ns = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
         public static string ColDefs()
         {
@@ -77,13 +77,13 @@ namespace HallowTasks
         // a number cell; with a usage tint (Task Manager's heat) as a soft rounded patch, not a block
         static string Cell(int col, string text, string bg, string extra = "", string fg = null)
         {
-            return "<Border Grid.Column=\"" + col + "\" CornerRadius=\"5\" Margin=\"2,3,2,3\"" + (bg != null ? " Background=\"{Binding " + bg + "}\"" : "") + extra + "><TextBlock Text=\"{Binding " + text + "}\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\" Margin=\"0,0,6,0\" FontFamily=\"{DynamicResource MonoFont}\" FontSize=\"12\"" +
+            return "<Border Grid.Column=\"" + col + "\" CornerRadius=\"7\" Margin=\"2,3,2,3\"" + (bg != null ? " Background=\"{Binding " + bg + "}\"" : "") + extra + "><TextBlock Text=\"{Binding " + text + "}\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\" Margin=\"0,0,6,0\" FontFamily=\"{DynamicResource MonoFont}\" FontSize=\"12\"" +
                 (fg != null ? " Foreground=\"{Binding " + fg + "}\"" : "") + "/></Border>";
         }
         public static DataTemplate RowTemplate()
         {
             // 1.6: no lines between rows - a soft background under the mouse, rounded selected rows
-            var x = "<DataTemplate " + Ns + "><Grid x:Name=\"root\" Height=\"30\" Background=\"Transparent\" SnapsToDevicePixels=\"True\"><Border x:Name=\"hov\" CornerRadius=\"6\" Background=\"{DynamicResource RowHover}\" Opacity=\"0\"/><Border Background=\"{Binding RowBg}\" CornerRadius=\"6\"><Grid>" + ColDefs() +
+            var x = "<DataTemplate " + Ns + "><Grid x:Name=\"root\" Height=\"30\" Background=\"Transparent\" SnapsToDevicePixels=\"True\"><Border x:Name=\"hov\" CornerRadius=\"9\" Background=\"{DynamicResource RowHover}\" Opacity=\"0\"/><Border Background=\"{Binding RowBg}\" CornerRadius=\"9\"><Grid>" + ColDefs() +
                 "<DockPanel Margin=\"{Binding Indent}\" LastChildFill=\"True\">" +
                 "<TextBlock x:Name=\"chev\" Tag=\"chev\" DockPanel.Dock=\"Left\" Text=\"{Binding Chevron}\" Width=\"16\" Foreground=\"{DynamicResource Muted}\" VerticalAlignment=\"Center\" TextAlignment=\"Center\" FontSize=\"10\" Background=\"Transparent\" Cursor=\"Hand\"/>" +
                 "<Grid DockPanel.Dock=\"Left\" Width=\"16\" Height=\"16\" Margin=\"2,0,8,0\"><Image Source=\"{Binding Icon}\" Visibility=\"{Binding IconVis}\" Width=\"16\" Height=\"16\"/>" +

@@ -33,8 +33,8 @@ namespace HallowTasks.Tests
             Ok(Look.NeedsWindows("system", "hallow") && !Look.NeedsWindows("system", "light") && !Look.NeedsWindows("dark", "hallow"), "Windows' setting is only polled when it matters");
             Ok(true, "Cyber blue: not a Hallow Tasks theme (Guard only), nothing to ignore");
             var acc = Look.DarkAccent("#F07820");
-            Ok(Look.Contrast(acc, "#FFFFFF") >= 4.5 && Look.Contrast(acc, "#EFECF5") >= 4.5 && Look.Contrast(acc, "#FFFFFF") < 5.6, "default orange darkened for text: " + acc + " (" + Look.Contrast(acc, "#FFFFFF").ToString("0.00") + ":1 on white, " + Look.Contrast(acc, "#EFECF5").ToString("0.00") + ":1 on the side bar; the spec says about #B85410)");
-            Ok(Look.DarkAccent("#1E1A26") == "#1E1A26", "an already dark accent stays");
+            Ok(Look.Contrast(acc, "#FFFFFF") >= 4.5 && Look.Contrast(acc, "#EFF1F4") >= 4.5 && Look.Contrast(acc, "#FFFFFF") < 5.6, "default orange darkened for text: " + acc + " (" + Look.Contrast(acc, "#FFFFFF").ToString("0.00") + ":1 on white, " + Look.Contrast(acc, "#EFF1F4").ToString("0.00") + ":1 on the side bar; the spec says about #B85410)");
+            Ok(Look.DarkAccent("#16181C") == "#16181C", "an already dark accent stays");
             Ok(Math.Abs(Look.Contrast("#000000", "#FFFFFF") - 21) < 0.01 && Look.Over("#80FFFFFF", "#000000") == "#808080", "contrast and see-through maths");
             foreach (var a in new[] { "#F07820", "#2E86DE", "#F5D000", "#00FF66", "#FF2E97", "#FFFFFF", "#7A5CC0" })
             {
@@ -46,7 +46,7 @@ namespace HallowTasks.Tests
             var missing = Look.Light.Keys.Where(k => !xaml.Contains("x:Key=\"" + k + "\" Color=\"")).ToList();
             Ok(missing.Count == 0, "every light key exists in Theme.xaml" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
             var lx = Look.ToLight(xaml);
-            Ok(lx.Contains("x:Key=\"Bg\" Color=\"#F6F4FA\"") && lx.Contains("x:Key=\"Text\" Color=\"#1E1A26\"") && lx.Contains("x:Key=\"Green\" Color=\"#1B7A44\"") && !lx.Contains("#F59A50") && !lx.Contains("#14101B"), "ToLight swaps the values (and no dark background is left)");
+            Ok(lx.Contains("x:Key=\"Bg\" Color=\"#F5F6F8\"") && lx.Contains("x:Key=\"Text\" Color=\"#16181C\"") && lx.Contains("x:Key=\"Green\" Color=\"#1B7A44\"") && !lx.Contains("#F59A50") && !lx.Contains("#0F1114"), "ToLight swaps the values (and no dark background is left)");
             var both = Accent.ApplyTo(lx, Look.DarkAccent("#F07820"));
             Ok(!both.Contains("F07820") && both.Contains(acc.Substring(1)), "light + accent: every accent use is the text-safe one");
             // the dark title bar / mode in code: no hard-coded colours outside Theme.xaml and Look.cs

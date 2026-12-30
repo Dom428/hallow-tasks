@@ -122,7 +122,7 @@ namespace HallowTasks
         static Grid GameGrid()
         {
             var g = new Grid();
-            foreach (var w in new[] { 30.0, -1, 70, 70, 90, 120, 400 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
+            foreach (var w in new[] { 26.0, -1, 58, 58, 80, 116, 350 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
             return g;
         }
         void AddLowered(StackPanel sp)
@@ -241,7 +241,7 @@ namespace HallowTasks
             if (c.StartupItems == null) { sp.Children.Add(Ui.Muted("Reading the startup entries...", 12.5)); return Scroll(sp); }
             var table = new StackPanel();
             var hdr = StartGrid();
-            Action<int, string, HorizontalAlignment> h = (col, t, al) => { var tb = Ui.Muted(t, 11); tb.HorizontalAlignment = al; tb.Margin = new Thickness(6, 0, 6, 6); Grid.SetColumn(tb, col); hdr.Children.Add(tb); };
+            Action<int, string, HorizontalAlignment> h = (col, t, al) => { var tb = OneLine(Ui.Muted(t, 11)); tb.HorizontalAlignment = al; tb.Margin = new Thickness(6, 0, 6, 6); Grid.SetColumn(tb, col); hdr.Children.Add(tb); };
             h(0, "Name", HorizontalAlignment.Left); h(1, "Impact", HorizontalAlignment.Left); h(2, "Status", HorizontalAlignment.Left); h(3, "Where", HorizontalAlignment.Left); h(4, "At boot", HorizontalAlignment.Right); h(5, "RAM now", HorizontalAlignment.Right); h(6, "Command", HorizontalAlignment.Left);
             table.Children.Add(hdr);
             int i = 0;
@@ -297,7 +297,7 @@ namespace HallowTasks
         static Grid StartGrid()
         {
             var g = new Grid();
-            foreach (var w in new[] { 180.0, 100, 120, 170, 70, 80, -1, 130 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
+            foreach (var w in new[] { 170.0, 92, 102, 140, 62, 72, -1, 112 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
             return g;
         }
 

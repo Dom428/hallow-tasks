@@ -65,6 +65,10 @@ GOOD TO KNOW
 - CPU temperature needs a kernel driver, so it isn't shown (same as Hallow Overlay).
 - Nothing is sent anywhere. Crash reports stay on this PC.
 
+WHAT'S NEW IN 1.11
+- A new look: neutral black or clean white, rounder corners, the pages as icons in a slim bar on the
+  left (hover for the name). Settings is at the bottom of the bar, search at the top left of the lists.
+
 WHAT'S NEW IN 1.10
 - What was that? On the Performance page, point at a moment on any graph (the last 60 seconds, or 5 / 15 /
   30 minutes) and see which apps were using the CPU, GPU, memory or disk then - also ones that have

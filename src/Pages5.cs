@@ -63,7 +63,7 @@ namespace HallowTasks
             whenBox = new StackPanel { MinHeight = 178 }; sp.Children.Add(whenBox);
             bigBox = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; sp.Children.Add(bigBox);
             hovered = null; missedAt = null; FillWhen(); FillBiggest();
-            var card = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14, 8, 12), Width = 300, Margin = new Thickness(0, 18, 24, 24), VerticalAlignment = VerticalAlignment.Top };
+            var card = new Border { Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 14, 8, 12), Width = 300, Margin = new Thickness(0, 18, 24, 24), VerticalAlignment = VerticalAlignment.Top };
             sp.Margin = new Thickness(0, 0, 8, 0); card.Child = Scroll(sp);
             return card;
         }
